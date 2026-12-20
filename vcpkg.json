@@ -1,0 +1,18 @@
+{
+  "name": "ds-launcher",
+  "version-string": "0.2.0",
+  "builtin-baseline": "e2ed80c4ecc681bdce3db921466e766f11af053a",
+  "dependencies": [
+    "sdl3",
+    {
+      "name": "sdl3-image",
+      "features": [ "png" ]
+    },
+    "nlohmann-json",
+    "rmlui",
+    {
+      "name": "imgui",
+      "features": [ "sdl3-binding", "sdl3-renderer-binding" ]
+    }
+  ]
+}

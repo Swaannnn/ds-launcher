@@ -1,0 +1,4 @@
+Par défaut, le launcher utilise la police Segoe UI de Windows.
+Pour en utiliser une autre, place ici :
+  ui-regular.ttf   (obligatoire)
+  ui-bold.ttf      (facultatif, pour le gras)

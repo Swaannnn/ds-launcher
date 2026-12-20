@@ -1,0 +1,100 @@
+DS Launcher {VERSION}
+=====================
+
+Un lanceur pour jouer à vos jeux Nintendo DS sur PC, à la manette ou au clavier et à
+la souris. L'émulation est assurée par melonDS DS (dossier cores).
+
+Aucun jeu n'est fourni : utilisez vos propres fichiers .nds.
+
+
+Premier lancement
+-----------------
+1. Décompressez le dossier où vous voulez (pas besoin d'installation), puis lancez
+   ds-launcher.exe.
+2. Ouvrez les Réglages (bouton X de la manette, touche Échap ou bouton « Réglages »)
+   et choisissez « Dossier des ROMs » : le dossier où se trouvent vos fichiers .nds.
+   Vous pouvez aussi simplement les copier dans le dossier roms.
+3. Choisissez un jeu et appuyez sur A (ou Entrée, ou double-clic).
+
+
+Commandes
+---------
+Les boutons suivent la disposition de la DS : A est le bouton de droite, B celui du
+bas, X celui du haut, Y celui de gauche.
+
+Bibliothèque
+  Croix, stick gauche ou flèches : choisir un jeu
+  A / Entrée : jouer          Y / F : ajouter ou retirer des favoris
+  Select / T : changer le tri  X / Échap : Réglages      F11 : plein écran
+  R / D : jouer à deux (voir plus bas)
+
+En jeu
+  Croix ou stick gauche : croix de la DS
+  Écran tactile : la souris (clic gauche = toucher), ou le stick droit et la
+  gâchette R2 pour toucher (maintenir L2 pour viser plus finement)
+  Clavier : flèches, X = A, Z = B, S = X, A = Y, Q = L, W = R, Entrée = Start,
+  Maj droite = Select
+  Menu pause : Échap, bouton Guide, ou Select + Start ensemble
+
+Menu pause
+  Reprendre, Sauvegarder, Volume, Écrans (disposition des deux écrans, retenue pour
+  chaque jeu), Sauvegarder et quitter. Chaque jeu a une sauvegarde, rechargée au
+  lancement suivant.
+
+
+Jouer à deux
+------------
+Les jeux qui se jouent à deux avec deux consoles (par exemple « Mario vs Luigi » dans
+New Super Mario Bros.) marchent entre deux PC. Chacun doit avoir DS Launcher et le
+même jeu, dans la même version (même fichier .nds de préférence).
+
+1. Choisissez le jeu dans la bibliothèque, puis R (manette), D (clavier) ou le
+   bouton « Jouer à deux ».
+2. Pseudo : votre nom dans le jeu, différent de celui de l'autre joueur.
+3. L'un des deux choisit « Créer la partie » : il est l'hôte. Le panneau affiche son
+   adresse (par exemple 192.168.1.20) : il la donne à l'autre joueur.
+4. L'autre tape cette adresse dans « Adresse de l'hôte » (Ctrl+V pour la coller),
+   puis choisit « Rejoindre la partie ».
+5. Dans le jeu, allez tous les deux dans son mode à plusieurs (sans-fil DS) : les
+   deux consoles se trouvent comme de vraies DS côte à côte.
+
+La première fois, Windows demande d'autoriser DS Launcher sur le réseau : acceptez.
+Même réseau (même box) : rien d'autre à faire. À distance, par Internet : le plus
+simple est d'installer Tailscale (gratuit) tous les deux et d'utiliser l'adresse
+Tailscale de l'hôte (100.x.x.x). Sinon, l'hôte doit ouvrir le port UDP 55440 de sa
+box vers son PC et donner son adresse publique. Par Internet, le jeu peut ralentir
+ou se déconnecter si la connexion est trop lente : le sans-fil de la DS est prévu
+pour deux consoles à quelques mètres.
+Mettre le jeu en pause fige aussi l'autre joueur.
+
+
+Jaquettes
+---------
+Pour afficher la jaquette d'un jeu à la place de son icône : une image PNG nommée
+avec le code du jeu (affiché sous son titre, par exemple A2DP.png) dans le dossier
+covers, puis Réglages > « Actualiser la bibliothèque ».
+
+
+Statut Discord
+--------------
+Si Discord est ouvert sur le PC, votre profil peut afficher le jeu en cours et le
+temps écoulé. Pour le désactiver : Réglages > « Afficher le jeu sur Discord ».
+
+
+Fichiers créés à côté de l'exe
+------------------------------
+settings.json   vos réglages
+saves\          sauvegardes des jeux (à garder !)
+cache\          liste des jeux et icônes (peut être supprimé)
+logs\           journal : en cas de problème, le fichier logs\ds-launcher.log
+                explique ce qui s'est passé
+
+
+Licences
+--------
+melonDS DS (cores\melondsds_libretro.dll) : licence GPL version 3,
+  code source : https://github.com/JesseTG/melonds-ds
+SDL 3 et SDL_image : licence zlib     RmlUi : licence MIT
+FreeType : licence FreeType            libpng, zlib, Brotli, bzip2 : licences libres
+Nintendo DS est une marque de Nintendo. Ce logiciel n'est ni affilié à Nintendo ni
+approuvé par Nintendo.

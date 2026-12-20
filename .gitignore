@@ -1,0 +1,8 @@
+build/
+vcpkg_installed/
+.vs/
+saves/
+system/
+cores/*.dll
+*.nds
+dist/

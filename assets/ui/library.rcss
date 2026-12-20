@@ -1,0 +1,244 @@
+/* RmlUi n'a pas de feuille de style par défaut : on déclare tout. */
+div { display: block; }
+
+body {
+    font-family: ui;
+    font-size: 16dp;
+    color: #e8eaf0;
+    background-color: #14161c;
+    width: 100%;
+    height: 100%;
+}
+
+.accent { color: #ff5a5f; }
+
+/* ---------- En-tête ---------- */
+#header {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 72dp;
+    padding: 0 40dp;
+    background-color: #1b1e26;
+    border-bottom: 1dp #2a2e3a;
+}
+#brand {
+    float: left;
+    font-size: 28dp;
+    font-weight: bold;
+    line-height: 72dp;
+}
+#count {
+    float: right;
+    line-height: 72dp;
+    color: #8a90a2;
+}
+/* Boutons de l'en-tête (float: right : le premier dans le RML est le plus à droite) */
+.button {
+    float: right;
+    height: 36dp;
+    margin: 18dp 24dp 0 0;
+    padding: 0 14dp;
+    line-height: 36dp;
+    font-size: 14dp;
+    white-space: nowrap;
+    overflow: hidden;
+    border-radius: 6dp;
+    background-color: #2c3140;
+    color: #b8bdcb;
+    cursor: pointer;
+}
+.button:hover { background-color: #363c4e; color: #ffffff; }
+
+/* ---------- Grille des jeux ---------- */
+#games {
+    position: absolute;
+    left: 0; right: 320dp;   /* à droite : l'aperçu de la sauvegarde */
+    top: 72dp;
+    bottom: 110dp;
+    padding: 24dp 32dp;
+    overflow-y: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+}
+
+.card {
+    position: relative;       /* repère de l'étoile */
+    box-sizing: border-box;
+    width: 176dp;
+    height: 200dp;
+    margin: 8dp;
+    padding: 12dp 8dp;
+    border-radius: 12dp;
+    border: 2dp #1f222b;      /* même couleur que le fond : la bordure n'apparaît qu'à la sélection */
+    background-color: #1f222b;
+    text-align: center;
+    transition: background-color border-color 0.12s cubic-out;
+}
+.card:hover { background-color: #262a35; border-color: #262a35; }
+.card.selected {
+    background-color: #2c3140;
+    border-color: #ff5a5f;
+}
+
+.card .icon {
+    display: block;
+    width: 128dp;
+    height: 128dp;
+    margin: 0 auto;
+}
+.card .noicon {
+    background-color: #2a2e3a;
+    border-radius: 8dp;
+    color: #5b6275;
+    font-size: 40dp;
+    font-weight: bold;
+    line-height: 128dp;
+}
+.card .name {
+    margin-top: 10dp;
+    font-size: 14dp;
+    line-height: 18dp;
+    height: 36dp;          /* 2 lignes max */
+    overflow: hidden;
+}
+.card.selected .name { color: #ffffff; }
+
+/* Jaquette (covers/<code>.png) à la place de l'icône : hauteur fixe, largeur selon l'image */
+.card .art {
+    height: 128dp;
+    overflow: hidden;
+    text-align: center;
+}
+.card .cover { height: 128dp; }
+
+/* Étoile des favoris : pleine et dorée pour un favori, discrète au survol sinon */
+.card .star {
+    display: none;
+    position: absolute;
+    top: 4dp;
+    right: 10dp;
+    font-size: 22dp;
+    color: #5b6275;
+    cursor: pointer;
+}
+.card:hover .star { display: block; }
+.card.favorite .star { display: block; color: #ffc83d; }
+.card .star:hover { color: #ffffff; }
+
+/* Barre de défilement */
+scrollbarvertical { width: 8dp; margin-right: 4dp; }
+scrollbarvertical slidertrack { background-color: transparent; }
+scrollbarvertical sliderbar { background-color: #3a3f4f; border-radius: 4dp; }
+scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc { width: 0; height: 0; }
+
+/* ---------- Aperçu de la sauvegarde (colonne de droite) ---------- */
+#preview {
+    position: absolute;
+    right: 0;
+    top: 72dp;
+    bottom: 110dp;
+    width: 320dp;
+    box-sizing: border-box;
+    padding: 32dp 32dp 0 32dp;
+    background-color: #181a21;
+    border-left: 1dp #2a2e3a;
+}
+#preview.hidden { display: none; }
+#pv-label {
+    margin-bottom: 12dp;
+    font-size: 13dp;
+    font-weight: bold;
+    color: #8a90a2;
+}
+/* Miniature : les deux écrans de la DS (256 × 384) en taille réelle, donc nets.
+   Hauteur automatique : les images d'autres dispositions (Paysage 384 × 256...) gardent leurs proportions. */
+#pv-thumb .shot {
+    display: block;
+    width: 256dp;
+    height: auto;
+}
+#pv-thumb .frame {
+    width: 256dp;
+    border: 1dp #2a2e3a;
+}
+/* Emplacement vide. Pas de flex ici : RmlUi n'affiche pas bien un texte posé
+   directement dans un conteneur flex. On centre avec la marge du haut :
+   (384 - 22) / 2 = 181. */
+#pv-thumb .none {
+    display: block;
+    box-sizing: border-box;
+    width: 256dp;
+    height: 384dp;
+    padding: 181dp 16dp 0 16dp;
+    border-radius: 8dp;
+    background-color: #1f222b;
+    text-align: center;
+    font-size: 15dp;
+    line-height: 22dp;
+    color: #8a90a2;
+}
+#pv-date {
+    margin-top: 12dp;
+    font-size: 14dp;
+    line-height: 20dp;
+    color: #b8bdcb;
+}
+
+/* ---------- Bibliothèque vide ---------- */
+#empty {
+    display: none;
+    position: absolute;
+    left: 15%; right: 15%;
+    top: 35%;
+    text-align: center;
+    font-size: 18dp;
+    line-height: 30dp;
+    color: #b8bdcb;
+}
+#empty.visible { display: block; }
+#empty .path { color: #ff5a5f; }
+
+/* ---------- Panneau du jeu sélectionné ---------- */
+#details {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 110dp;
+    padding: 0 40dp;
+    background-color: #1b1e26;
+    border-top: 1dp #2a2e3a;
+}
+#d-text { float: left; padding-top: 20dp; }
+#d-title { font-size: 24dp; font-weight: bold; }
+#d-meta  { margin-top: 6dp; font-size: 14dp; line-height: 20dp; color: #8a90a2; }
+
+#hints {
+    float: right;
+    line-height: 110dp;
+    color: #8a90a2;
+    font-size: 14dp;
+}
+.key {
+    padding: 2dp 8dp;
+    margin-left: 18dp;
+    margin-right: 4dp;
+    border-radius: 4dp;
+    background-color: #2c3140;
+    color: #e8eaf0;
+    font-weight: bold;
+}
+
+/* ---------- Message temporaire ---------- */
+#toast {
+    display: none;
+    position: absolute;
+    right: 32dp;
+    bottom: 130dp;
+    width: 420dp;
+    padding: 14dp 20dp;
+    border-radius: 8dp;
+    background-color: #2c3140;
+    border-left: 4dp #ff5a5f;
+}
+#toast.visible { display: block; }
+#toast.error { background-color: #4a2026; color: #ffffff; }

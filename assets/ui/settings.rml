@@ -1,0 +1,38 @@
+<rml>
+<head>
+    <title>Réglages</title>
+    <link type="text/rcss" href="settings.rcss"/>
+</head>
+<body>
+    <!-- Panneau affiché par-dessus la bibliothèque (SettingsPanel) -->
+    <div id="overlay">
+        <div id="panel">
+            <div id="s-title"><span id="s-version"></span>Réglages</div>
+
+            <!-- data-setting : réglage modifié par la ligne (voir SettingsPanel.cpp).
+                 Les flèches et le texte de chaque valeur sont ajoutés par le code. -->
+            <div id="list">
+                <div class="section">Son</div>
+                <div class="row" data-setting="volume"><span class="label">Volume des jeux</span><div class="value"></div></div>
+                <div class="row" data-setting="uisounds"><span class="label">Sons de l'interface</span><div class="value"></div></div>
+
+                <div class="section">Affichage</div>
+                <div class="row" data-setting="layout"><span class="label">Disposition des écrans</span><div class="value"></div></div>
+                <div class="row" data-setting="fullscreen"><span class="label">Bibliothèque en plein écran</span><div class="value"></div></div>
+
+                <div class="section">Système</div>
+                <div class="row" data-setting="autostart"><span class="label">Lancer avec Windows</span><div class="value"></div></div>
+                <div class="row" data-setting="discord"><span class="label">Afficher le jeu sur Discord</span><div class="value"></div></div>
+
+                <div class="section">Bibliothèque</div>
+                <div class="row" data-setting="romfolder"><span class="label">Dossier des ROMs</span><div class="value"></div></div>
+                <div class="row" data-setting="covers"><span class="label">Dossier des jaquettes</span><div class="value"></div></div>
+                <div class="row" data-setting="rescan"><span class="label">Actualiser la bibliothèque</span><div class="value"></div></div>
+            </div>
+
+            <div id="s-desc"></div>
+            <div id="s-hints"></div>
+        </div>
+    </div>
+</body>
+</rml>

@@ -1,0 +1,123 @@
+/* RmlUi n'a pas de feuille de style par défaut : on déclare tout. */
+div { display: block; }
+
+/* Pas de fond : le jeu est dessiné dessous */
+body {
+    font-family: ui;
+    font-size: 16dp;
+    color: #e8eaf0;
+    width: 100%;
+    height: 100%;
+}
+
+/* ---------- Message temporaire ---------- */
+#osd {
+    display: none;
+    position: absolute;
+    left: 24dp;
+    top: 24dp;
+    padding: 10dp 18dp;
+    border-radius: 8dp;
+    background-color: #14161cdd;
+    border-left: 4dp #ff5a5f;
+}
+#osd.visible { display: block; }
+
+/* ---------- Menu pause ---------- */
+#pause {
+    display: none;
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: #0a0b0fcc;   /* assombrit le jeu */
+}
+#pause.visible {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#panel {
+    box-sizing: border-box;
+    width: 460dp;
+    padding: 28dp 32dp 24dp 32dp;
+    border-radius: 14dp;
+    border: 1dp #2a2e3a;
+    background-color: #1b1e26;
+}
+
+#p-title { font-size: 30dp; font-weight: bold; color: #ff5a5f; }
+#p-game {
+    margin-top: 4dp;
+    height: 22dp;
+    overflow: hidden;
+    font-size: 15dp;
+    color: #b8bdcb;
+}
+#p-date { font-size: 13dp; color: #8a90a2; }
+#menu { margin-top: 22dp; }
+
+.item {
+    margin-bottom: 6dp;
+    padding: 10dp 16dp;
+    border-radius: 8dp;
+    border-left: 4dp transparent;
+    font-size: 18dp;
+    color: #b8bdcb;
+    cursor: pointer;
+}
+.item.selected {
+    background-color: #2c3140;
+    border-left-color: #ff5a5f;
+    color: #ffffff;
+}
+
+/* Ligne « Volume » : libellé, barre en escalier, pourcentage */
+.volume-row { display: flex; align-items: center; }
+.volume-row .label { flex: 1; }
+#vol-bar { display: flex; align-items: flex-end; height: 26dp; }
+.seg {                      /* zone cliquable, plus large que la barre visible */
+    display: flex;
+    align-items: flex-end;
+    box-sizing: border-box;
+    width: 17dp;
+    height: 26dp;
+    padding: 0 3dp;
+    cursor: pointer;
+}
+.seg .fill { flex: 1; border-radius: 2dp; background-color: #3a3f4f; }
+.seg.on .fill { background-color: #b8bdcb; }
+.item.selected .seg.on .fill { background-color: #ff5a5f; }
+.seg:hover .fill { background-color: #ffffff; }
+#volume-value { width: 64dp; text-align: right; font-size: 16dp; }
+.item.muted #volume-value { color: #ff5a5f; }
+
+/* Ligne « Écrans » : libellé, puis ‹ disposition › */
+.value-row { display: flex; align-items: center; }
+.value-row .label { flex: 1; }
+.arrow {
+    width: 22dp;
+    text-align: center;
+    font-size: 22dp;
+    color: #5b6275;
+    cursor: pointer;
+}
+.item.selected .arrow { color: #ff5a5f; }
+.arrow:hover { color: #ffffff; }
+#layout-value { width: 190dp; text-align: center; font-size: 16dp; }
+
+/* ---------- Aides ---------- */
+#p-hints {
+    margin-top: 18dp;
+    font-size: 14dp;
+    color: #8a90a2;
+}
+.key {
+    padding: 2dp 8dp;
+    margin-left: 14dp;
+    margin-right: 4dp;
+    border-radius: 4dp;
+    background-color: #2c3140;
+    color: #e8eaf0;
+    font-weight: bold;
+}
+#p-hints .key:first-child { margin-left: 0; }

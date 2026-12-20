@@ -1,0 +1,3 @@
+// Ressources Windows de l'exécutable : l'icône (fabriquée par tools/make-icon.ps1).
+// L'identifiant 1 est celui que SDL utilise pour la fenêtre (SDL_HINT_WINDOWS_INTRESOURCE_ICON).
+1 ICON "ds-launcher.ico"

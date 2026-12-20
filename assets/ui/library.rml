@@ -1,0 +1,42 @@
+<rml>
+<head>
+    <title>Bibliothèque</title>
+    <link type="text/rcss" href="library.rcss"/>
+</head>
+<body>
+    <div id="header">
+        <div id="brand">DS <span class="accent">Launcher</span></div>
+        <div id="count"></div>
+        <div id="settings" class="button" title="Réglages (Échap)">Réglages</div>
+        <div id="sort" class="button" title="Ordre des jeux (Select / T)"></div>
+        <div id="duo" class="button" title="Jouer à deux (R / D)">Jouer à deux</div>
+    </div>
+
+    <div id="games"></div>
+    <div id="empty"></div>
+
+    <!-- Aperçu de la sauvegarde du jeu sélectionné (rempli par LibraryScene) -->
+    <div id="preview">
+        <div id="pv-label">Sauvegarde</div>
+        <div id="pv-thumb"></div>
+        <div id="pv-date"></div>
+    </div>
+
+    <div id="details">
+        <div id="d-text">
+            <div id="d-title"></div>
+            <div id="d-meta"></div>
+        </div>
+        <div id="hints">
+            <span class="key">A</span> Jouer
+            <span class="key">R</span> À deux
+            <span class="key">Y</span> Favori
+            <span class="key">Select</span> Tri
+            <span class="key">X</span> Réglages
+            <span class="key">F11</span> Plein écran
+        </div>
+    </div>
+
+    <div id="toast"></div>
+</body>
+</rml>

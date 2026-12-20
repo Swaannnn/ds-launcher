@@ -1,0 +1,30 @@
+/* Panneau « Jouer à deux » : en plus de settings.rcss */
+
+/* Titre du jeu, sous « Jouer à deux » */
+#n-game {
+    margin-top: 4dp;
+    font-size: 16dp;
+    color: #8a90a2;
+}
+
+/* Valeur d'une ligne (pseudo, adresse...), alignée à droite */
+.value .field {
+    max-width: 380dp;
+    text-align: right;
+    font-size: 16dp;
+    white-space: nowrap;
+    overflow: hidden;
+    color: #8a90a2;
+}
+.row.selected .value .field { color: #ff5a5f; }
+/* Valeur pas encore saisie (« à saisir », « automatique ») */
+.value .field.empty { color: #5b6275; }
+
+/* Saisie au clavier en cours */
+.row.editing { background-color: #3a2c34; }
+.row.editing .value .field { color: #ffffff; }
+.caret { color: #ff5a5f; }
+
+/* Adresses à donner à l'ami, dans l'explication */
+#s-desc .addr { color: #ffffff; font-weight: bold; }
+#s-desc .error { color: #ff8a8e; }

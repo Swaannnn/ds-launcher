@@ -1,0 +1,133 @@
+/* RmlUi n'a pas de feuille de style par défaut : on déclare tout. */
+div { display: block; }
+
+body {
+    font-family: ui;
+    font-size: 16dp;
+    color: #e8eaf0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Fond assombri par-dessus la bibliothèque */
+#overlay {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: #0a0b0fcc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#panel {
+    box-sizing: border-box;
+    width: 720dp;
+    padding: 28dp 32dp 24dp 32dp;
+    border-radius: 14dp;
+    border: 1dp #2a2e3a;
+    background-color: #1b1e26;
+}
+
+#s-title { font-size: 30dp; font-weight: bold; color: #ff5a5f; }
+/* Version du launcher, à droite du titre */
+#s-version {
+    float: right;
+    margin-top: 14dp;
+    font-size: 13dp;
+    font-weight: normal;
+    color: #5b6275;
+}
+#list { margin-top: 10dp; }
+
+.section {
+    margin: 18dp 0 6dp 16dp;
+    font-size: 13dp;
+    font-weight: bold;
+    color: #8a90a2;
+}
+
+/* Une ligne : libellé à gauche, valeur à droite */
+.row {
+    display: flex;
+    align-items: center;
+    height: 44dp;
+    margin-bottom: 4dp;
+    padding: 0 12dp 0 16dp;
+    border-radius: 8dp;
+    border-left: 4dp transparent;
+    font-size: 18dp;
+    color: #b8bdcb;
+    cursor: pointer;
+}
+.row.selected {
+    background-color: #2c3140;
+    border-left-color: #ff5a5f;
+    color: #ffffff;
+}
+.row .label { flex: 1; }
+
+.value {
+    display: flex;
+    align-items: center;
+    max-width: 380dp;
+}
+.value .text {
+    min-width: 170dp;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.row.selected .value .text { color: #ff5a5f; }
+
+/* Flèches ‹ › : cliquables à la souris */
+.arrow {
+    width: 30dp;
+    height: 30dp;
+    line-height: 30dp;
+    text-align: center;
+    border-radius: 6dp;
+    font-size: 22dp;
+    color: #5b6275;
+    cursor: pointer;
+}
+.row.selected .arrow { color: #b8bdcb; }
+.arrow:hover { background-color: #363c4e; color: #ffffff; }
+
+/* Dossier des ROMs : chemin long, aligné à droite */
+.value .path {
+    max-width: 380dp;
+    text-align: right;
+    font-size: 15dp;
+    white-space: nowrap;
+    overflow: hidden;
+    color: #8a90a2;
+}
+.row.selected .value .path { color: #e8eaf0; }
+
+/* Explication du réglage sélectionné */
+#s-desc {
+    margin-top: 16dp;
+    padding: 12dp 16dp;
+    min-height: 44dp;
+    border-radius: 8dp;
+    background-color: #14161c;
+    font-size: 14dp;
+    line-height: 22dp;
+    color: #b8bdcb;
+}
+
+#s-hints {
+    margin-top: 16dp;
+    font-size: 14dp;
+    color: #8a90a2;
+}
+.key {
+    padding: 2dp 8dp;
+    margin-left: 14dp;
+    margin-right: 4dp;
+    border-radius: 4dp;
+    background-color: #2c3140;
+    color: #e8eaf0;
+    font-weight: bold;
+}
+#s-hints .key:first-child { margin-left: 0; }

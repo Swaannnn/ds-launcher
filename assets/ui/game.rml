@@ -1,0 +1,34 @@
+<rml>
+<head>
+    <title>Jeu</title>
+    <link type="text/rcss" href="game.rcss"/>
+</head>
+<body>
+    <!-- Menu pause : le jeu reste visible, assombri, derrière -->
+    <div id="pause">
+        <div id="panel">
+            <div id="p-title">Pause</div>
+            <div id="p-game"></div>
+            <div id="p-date"></div>
+            <div id="menu">
+                <div class="item" data-action="resume">Reprendre</div>
+                <div class="item" data-action="save">Sauvegarder</div>
+                <div class="item volume-row" data-action="volume">
+                    <span class="label">Volume</span>
+                    <div id="vol-bar"></div>
+                    <span id="volume-value"></span>
+                </div>
+                <div class="item value-row" data-action="layout">
+                    <span class="label">Écrans</span>
+                    <span class="arrow" data-step="-1">‹</span><span id="layout-value"></span><span class="arrow" data-step="1">›</span>
+                </div>
+                <div class="item" data-action="savequit">Sauvegarder et quitter</div>
+            </div>
+            <div id="p-hints"></div>
+        </div>
+    </div>
+
+    <!-- Message temporaire : en dernier pour passer au-dessus du menu -->
+    <div id="osd"></div>
+</body>
+</rml>

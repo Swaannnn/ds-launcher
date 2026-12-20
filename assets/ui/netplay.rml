@@ -1,0 +1,33 @@
+<rml>
+<head>
+    <title>Jouer à deux</title>
+    <!-- Même présentation que les Réglages, plus quelques styles propres (netplay.rcss) -->
+    <link type="text/rcss" href="settings.rcss"/>
+    <link type="text/rcss" href="netplay.rcss"/>
+</head>
+<body>
+    <!-- Panneau affiché par-dessus la bibliothèque (NetplayPanel), pour le jeu sélectionné -->
+    <div id="overlay">
+        <div id="panel">
+            <div id="s-title">Jouer à deux</div>
+            <div id="n-game"></div>
+
+            <!-- data-row : ligne du panneau (voir NetplayPanel.cpp). Le texte des valeurs est ajouté par le code. -->
+            <div id="list">
+                <div class="section">Toi</div>
+                <div class="row" data-row="name"><span class="label">Pseudo</span><div class="value"><span class="field"></span></div></div>
+
+                <div class="section">Ouvrir une partie</div>
+                <div class="row" data-row="host"><span class="label">Créer la partie</span><div class="value"><span class="field"></span></div></div>
+
+                <div class="section">Rejoindre la partie d'un ami</div>
+                <div class="row" data-row="address"><span class="label">Adresse de l'hôte</span><div class="value"><span class="field"></span></div></div>
+                <div class="row" data-row="join"><span class="label">Rejoindre la partie</span><div class="value"><span class="field"></span></div></div>
+            </div>
+
+            <div id="s-desc"></div>
+            <div id="s-hints"></div>
+        </div>
+    </div>
+</body>
+</rml>
