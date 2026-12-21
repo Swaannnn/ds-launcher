@@ -21,7 +21,7 @@ concurrency:
 env:
   # Cœur melonDS DS : version officielle, empreinte vérifiée
   MELONDSDS_URL: https://github.com/JesseTG/melonds-ds/releases/download/v1.4.0/melondsds_libretro-win32-x86_64-Release.zip
-  MELONDSDS_SHA256: c7e6b58c667075a2a9868f2c3ba7a98e24200410a6da3051a7c555f1f0eef8ef
+  MELONDSDS_SHA256: f03af0318fee91a83880f438b369a1368fea6b5c1524a09dde849ca8fa68603f   # du zip
   # Dépendances déjà compilées par vcpkg, gardées d'une exécution à l'autre (actions/cache)
   VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg-cache,readwrite
 
