@@ -44,17 +44,20 @@ Menu pause
 
 Jouer à deux
 ------------
-Les jeux qui se jouent à deux avec deux consoles (par exemple « Mario vs Luigi » dans
-New Super Mario Bros.) marchent entre deux PC. Chacun doit avoir DS Launcher et le
-même jeu, dans la même version (même fichier .nds de préférence).
+Certains jeux se jouent à deux avec deux consoles (par exemple « Mario vs Luigi » dans
+New Super Mario Bros.) : ils marchent entre deux PC. Chacun doit avoir DS Launcher et
+le même jeu, dans la même version (même fichier .nds de préférence). Le bouton
+« Jouer à deux » n'apparaît que pour les jeux connus (liste dans
+assets\multiplayer.json ; seul New Super Mario Bros. a été essayé pour l'instant).
 
 1. Choisissez le jeu dans la bibliothèque, puis R (manette), D (clavier) ou le
    bouton « Jouer à deux ».
-2. Pseudo : votre nom dans le jeu, différent de celui de l'autre joueur.
+2. « Ton pseudo » : votre nom dans le jeu, différent de celui de l'autre joueur.
 3. L'un des deux choisit « Créer la partie » : il est l'hôte. Le panneau affiche son
-   adresse (par exemple 192.168.1.20) : il la donne à l'autre joueur.
-4. L'autre tape cette adresse dans « Adresse de l'hôte » (Ctrl+V pour la coller),
-   puis choisit « Rejoindre la partie ».
+   adresse (par exemple 192.168.1.20) ; un clic dessus (ou A) la copie, à coller
+   dans un message à l'autre joueur.
+4. L'autre colle cette adresse dans « Rejoindre un ami » (Ctrl+V), puis choisit
+   « Rejoindre ».
 5. Dans le jeu, allez tous les deux dans son mode à plusieurs (sans-fil DS) : les
    deux consoles se trouvent comme de vraies DS côte à côte.
 
@@ -65,7 +68,8 @@ Tailscale de l'hôte (100.x.x.x). Sinon, l'hôte doit ouvrir le port UDP 55440 d
 box vers son PC et donner son adresse publique. Par Internet, le jeu peut ralentir
 ou se déconnecter si la connexion est trop lente : le sans-fil de la DS est prévu
 pour deux consoles à quelques mètres.
-Mettre le jeu en pause fige aussi l'autre joueur.
+Pendant une partie à deux, Échap ouvre le menu sans arrêter le jeu (l'autre joueur
+continue) ; votre personnage ne bouge plus tant que le menu est ouvert.
 
 
 Jaquettes
@@ -92,8 +96,8 @@ logs\           journal : en cas de problème, le fichier logs\ds-launcher.log
 
 Licences
 --------
-melonDS DS (cores\melondsds_libretro.dll) : licence GPL version 3,
-  code source : https://github.com/JesseTG/melonds-ds
+melonDS DS (cores\melondsds_libretro.dll) : licence GPL version 3 (texte complet
+  dans le dossier licences), code source : https://github.com/JesseTG/melonds-ds
 SDL 3 et SDL_image : licence zlib     RmlUi : licence MIT
 FreeType : licence FreeType            libpng, zlib, Brotli, bzip2 : licences libres
 Nintendo DS est une marque de Nintendo. Ce logiciel n'est ni affilié à Nintendo ni

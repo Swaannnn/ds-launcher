@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "app/Scene.h"
+#include "library/MultiplayerGames.h"
 #include "ui/NavRepeat.h"
 
 class SettingsPanel;
@@ -60,6 +61,7 @@ private:
     std::vector<int> order_;  // position dans la grille -> indice dans library().games()
     std::unique_ptr<SettingsPanel> settings_;  // écran Réglages, par-dessus la grille
     std::unique_ptr<NetplayPanel> netplay_;    // panneau « Jouer à deux », par-dessus la grille
+    MultiplayerGames duoGames_;                // jeux qui ont un mode à deux (assets/multiplayer.json)
     bool dialogOpen_ = false;    // la boîte de dialogue est ouverte : on ignore les entrées
     std::string dialogStart_;    // dossier de départ (doit vivre tant que la boîte est ouverte)
     int selected_ = 0;

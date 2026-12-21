@@ -242,3 +242,6 @@ scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc { width: 0; h
 }
 #toast.visible { display: block; }
 #toast.error { background-color: #4a2026; color: #ffffff; }
+
+/* « Jouer à deux » : seulement pour les jeux qui ont un mode à deux (assets/multiplayer.json) */
+#duo.hidden, #hint-duo.hidden { display: none; }

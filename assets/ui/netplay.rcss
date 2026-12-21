@@ -1,30 +1,148 @@
-/* Panneau « Jouer à deux » : en plus de settings.rcss */
+/* Panneau « Jouer à deux ». RmlUi n'a pas de feuille de style par défaut : on déclare tout. */
+div { display: block; }
 
-/* Titre du jeu, sous « Jouer à deux » */
-#n-game {
-    margin-top: 4dp;
+body {
+    font-family: ui;
     font-size: 16dp;
-    color: #8a90a2;
+    color: #e8eaf0;
+    width: 100%;
+    height: 100%;
 }
 
-/* Valeur d'une ligne (pseudo, adresse...), alignée à droite */
-.value .field {
-    max-width: 380dp;
-    text-align: right;
-    font-size: 16dp;
+/* Fond assombri par-dessus la bibliothèque */
+#overlay {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: #0a0b0fcc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#panel {
+    box-sizing: border-box;
+    width: 840dp;
+    padding: 28dp 32dp 22dp 32dp;
+    border-radius: 14dp;
+    border: 1dp #2a2e3a;
+    background-color: #1b1e26;
+}
+
+#n-title { font-size: 30dp; font-weight: bold; color: #ff5a5f; }
+#n-game  { margin-top: 4dp; font-size: 18dp; color: #e8eaf0; }
+#n-mode  { margin-top: 2dp; font-size: 14dp; color: #8a90a2; }
+
+/* ---------- Pseudo ---------- */
+#n-name-row {
+    display: flex;
+    align-items: center;
+    margin-top: 22dp;
+}
+.n-label { width: 130dp; font-size: 16dp; color: #b8bdcb; }
+#n-name-row .input { width: 300dp; }
+
+/* ---------- Champ de saisie ---------- */
+.input {
+    box-sizing: border-box;
+    height: 44dp;
+    padding: 0 14dp;
+    border-radius: 8dp;
+    border: 2dp #2e3342;
+    background-color: #12141a;
+    font-size: 18dp;
+    line-height: 40dp;
     white-space: nowrap;
     overflow: hidden;
+    cursor: text;
+}
+.input.selected { border-color: #ff5a5f88; background-color: #161922; }
+.input.editing  { border-color: #ff5a5f; background-color: #0e1015; }
+.input-text { color: #ffffff; }
+.input-text.placeholder { color: #5b6275; }
+
+/* Curseur de saisie, clignotant (classe « off » une demi-seconde sur deux) */
+.caret {
+    display: inline-block;
+    width: 2dp;
+    height: 22dp;
+    margin-left: 2dp;
+    vertical-align: middle;
+    background-color: #ff5a5f;
+}
+.caret.off { visibility: hidden; }
+
+/* ---------- Les deux cartes ---------- */
+#n-cards {
+    display: flex;
+    margin-top: 22dp;
+}
+.card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 250dp;
+    padding: 18dp 20dp;
+    border-radius: 12dp;
+    background-color: #14161c;
+    border: 1dp #262a35;
+}
+.card + .card { margin-left: 18dp; }
+.card-title { font-size: 20dp; font-weight: bold; color: #ffffff; }
+.card-text  { margin: 8dp 0 12dp 0; font-size: 14dp; line-height: 20dp; color: #8a90a2; }
+.grow { flex: 1; min-height: 12dp; }
+
+/* Adresses de ce PC : une ligne cliquable par adresse (copie dans le presse-papiers) */
+.addr {
+    display: flex;
+    align-items: center;
+    height: 38dp;
+    margin-bottom: 6dp;
+    padding: 0 12dp;
+    border-radius: 8dp;
+    border: 2dp #262a35;
+    background-color: #1b1e26;
+    cursor: pointer;
+}
+.addr.selected { border-color: #ff5a5f88; background-color: #222632; }
+.addr .ip   { flex: 1; font-size: 18dp; font-weight: bold; color: #ffffff; }
+.addr .kind { font-size: 13dp; color: #8a90a2; }
+.addr .copy { margin-left: 12dp; font-size: 13dp; color: #5b6275; }
+.addr.selected .copy { color: #ff5a5f; }
+#n-addresses .none { font-size: 14dp; color: #ff8a8e; }
+
+#n-copied { min-height: 18dp; font-size: 13dp; color: #7fd18b; }
+.card-note { margin-top: 4dp; font-size: 13dp; line-height: 18dp; color: #6c7285; }
+#n-error  { min-height: 18dp; margin-top: 6dp; font-size: 13dp; line-height: 18dp; color: #ff8a8e; }
+
+/* Boutons principaux */
+.btn {
+    height: 46dp;
+    line-height: 46dp;
+    border-radius: 10dp;
+    border: 2dp #2e3342;
+    background-color: #262a35;
+    text-align: center;
+    font-size: 17dp;
+    font-weight: bold;
+    color: #b8bdcb;
+    cursor: pointer;
+}
+.btn.selected { background-color: #ff5a5f; border-color: #ff8a8e; color: #ffffff; }
+
+/* ---------- Aides du bas ---------- */
+#n-hints {
+    margin-top: 18dp;
+    font-size: 14dp;
     color: #8a90a2;
 }
-.row.selected .value .field { color: #ff5a5f; }
-/* Valeur pas encore saisie (« à saisir », « automatique ») */
-.value .field.empty { color: #5b6275; }
-
-/* Saisie au clavier en cours */
-.row.editing { background-color: #3a2c34; }
-.row.editing .value .field { color: #ffffff; }
-.caret { color: #ff5a5f; }
-
-/* Adresses à donner à l'ami, dans l'explication */
-#s-desc .addr { color: #ffffff; font-weight: bold; }
-#s-desc .error { color: #ff8a8e; }
+.key {
+    padding: 2dp 8dp;
+    margin-left: 14dp;
+    margin-right: 4dp;
+    border-radius: 4dp;
+    background-color: #2c3140;
+    color: #e8eaf0;
+    font-weight: bold;
+}
+#n-hints .key:first-child { margin-left: 0; }

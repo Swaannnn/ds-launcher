@@ -14,7 +14,7 @@
 - [x] Phase 7 : choix du dossier de ROMs (v0.3), **écran Réglages** (v0.11) ; pas d'assignation guidée des boutons ni de fenêtre de debug (abandonnées)
 - [x] Phase 8 : messages d'erreur, pause si manette débranchée (v0.17), logs dans un fichier, Release sans console, icône (v0.18), lancer avec Windows, dossier distribuable (v0.19)
 - [x] Hors phases : statut Discord (v0.20)
-- [~] Hors phases : **parties à deux** (sans-fil local DS par le réseau) : moteur (v0.22) et panneau « Jouer à deux » (v0.23) faits et testés sur un PC ; reste le test sur deux PC puis à distance
+- [~] Hors phases : **parties à deux** (sans-fil local DS par le réseau) : moteur (v0.22), panneau « Jouer à deux » (v0.23, refait en v0.24), liste des jeux compatibles et menu sans pause (v0.24) ; testé sur un PC puis sur deux PC du même réseau (par toi) ; reste le test à distance
 
 ### Décisions du 18/12/2026 et ordre de travail
 1. **v0.10** : affichage adapté à chaque écran (remplir l'écran, pixels nets sans irrégularités), réglages `smoothVideo` / `integerScale`.
@@ -253,7 +253,16 @@ Principe : melonDS DS émule la puce sans-fil de la DS et confie ses paquets au 
 | `parseNetplayAddress` (adresse et « :port ») partagé par la ligne de commande et le panneau | ✅ |
 | LISEZMOI : section « Jouer à deux » (étapes, pare-feu, Tailscale ou port UDP 55440) | ✅ |
 | Test : invité lancé par le panneau (pseudo « Luigi ») → l'hôte affiche « Luigi a rejoint la partie » | ✅ testé |
-| « Créer la partie » depuis le panneau (écoute sur toutes les adresses → question du pare-feu de Windows) | **à tester par toi** (pas lancé en test automatique pour ne pas ouvrir la question du pare-feu) |
+| « Créer la partie » depuis le panneau (écoute sur toutes les adresses → question du pare-feu de Windows) | ✅ testé par toi sur deux PC du même réseau (« marche niquel ») |
+
+### v0.24 : parties à deux (étape 3 : retours du premier essai) et licence
+
+| Élément | État |
+|---|---|
+| **Licence** : texte complet de la GPL-3 (`res/licences/GPL-3.0.txt`) et notice du cœur (`res/licences/melonDS-DS.txt`), copiés dans le paquet (`licences\`) par `package.ps1` ; `README.md` pour le dépôt GitHub | ✅ |
+| **Menu sans pause** en partie à deux : Échap ouvre le menu (titre « Menu » au lieu de « Pause », message « le jeu continue pendant le menu »), le cœur continue de tourner (`GameScene::update`), le son aussi ; les touches du joueur sont ignorées tant que le menu est ouvert | ✅ testé (le titre de NSMB s'anime derrière le menu, pas de « Timeout » dans le journal) |
+| **Jeux compatibles** : `assets/multiplayer.json` (code du jeu sur 3 lettres → mode, testé ou non), lu par `src/library/MultiplayerGames.h`. Bouton « Jouer à deux » et aide « R À deux » cachés pour les autres jeux ; mode affiché dans la fiche (« À deux : … (non testé) ») et dans le panneau. Seul NSMB (A2D) est testé ; 16 autres jeux listés comme « non testé » | ✅ testé (bouton présent pour Animal Crossing, absent pour Les Ch'tis) |
+| **Panneau refait** (`netplay.rml/.rcss`, `NetplayPanel`) : pseudo dans un vrai champ (fond sombre, bord, texte d'exemple grisé, bord rouge en saisie, curseur clignotant) ; deux cartes côte à côte : « Créer la partie » (adresses du PC, A ou clic = **copier l'adresse** dans le presse-papiers, mot sur Tailscale) et « Rejoindre un ami » (champ d'adresse, bouton « Rejoindre », erreur dessous) ; navigation en 2D (haut/bas dans une carte, gauche/droite change de carte, au-dessus = pseudo) ; aides du bas selon l'élément | ✅ testé (captures : panneau, saisie de l'adresse, passage sur « Rejoindre ») |
 
 **Commandes**
 - Bibliothèque : croix ou stick gauche (avec répétition), A (droite) / Start / Entrée = jouer, Y (gauche) / F = favori, Select / T = changer le tri, R / D = jouer à deux, X (haut) / Échap = réglages (dossier des ROMs, jaquettes et actualisation s'y trouvent).
@@ -277,16 +286,17 @@ Principe : melonDS DS émule la puce sans-fil de la DS et confie ses paquets au 
 - Si une ROM est supprimée définitivement, ses statistiques restent dans l'historique du cache (sans gêne).
 - Jaquettes : PNG uniquement (SDL3_image est compilé avec le seul format PNG). Remplacer une jaquette déjà affichée demande de relancer le launcher (cache d'images de RmlUi) ; en ajouter une nouvelle : « Actualiser » suffit.
 - La version Release n'a pas de console : ses messages sont dans `build\Release\logs\ds-launcher.log` (les tests automatiques lisent ce fichier).
-- Distribution publique : joindre le texte complet de la licence GPL-3 de melonDS DS (et le lien vers son code source, déjà dans le LISEZMOI) avant de diffuser le paquet hors usage personnel.
 - Si le dossier des ROMs est déplacé, il faut le choisir à nouveau dans les Réglages (seul le cœur a une solution de repli).
 - Pas d'installeur : le paquet est un dossier à dézipper (Inno Setup possible plus tard).
 - « Lancer avec Windows » pointe vers l'exe qui l'a activé : après avoir déplacé le dossier, le réglage apparaît « Non » et il faut le réactiver.
 - Parties à deux : la saisie du pseudo et de l'adresse se fait au clavier (pas de clavier virtuel à la manette). Pas d'adresse publique affichée (il faudrait interroger un site extérieur). Par Internet, **non testé** : le sans-fil DS supporte mal le délai (la doc de melonDS DS dit « réseau local seulement ») ; l'hôte doit ouvrir le port UDP 55440 sur sa box, ou les deux joueurs passent par Tailscale. Au premier lancement en hôte sur toutes les adresses, Windows demande l'autorisation du pare-feu.
-- Parties à deux : mettre le jeu en pause fige aussi l'autre joueur (sa console attend des réponses) ; le cœur journalise alors « Timeout while waiting for packet ».
+- Parties à deux : le menu ne met plus le jeu en pause (sinon l'autre console attend des réponses et se fige) ; contrepartie : pendant le menu, le jeu continue et son personnage reste immobile. « Sauvegarder » dans ce menu enregistre l'état du moment, mais recharger un état en partie à deux n'a pas de sens (F4 refusé).
+- Parties à deux : la liste `assets/multiplayer.json` est écrite à la main ; un jeu absent n'a pas le bouton. Les jeux « non testé » peuvent ne pas marcher (ex. jeux qui demandent la Nintendo WFC, qui n'est pas gérée).
+- Tests automatiques : « Copier l'adresse » écrit dans le vrai presse-papiers de Windows ; ne pas l'activer dans un test (ou sauvegarder et remettre le presse-papiers).
 - Les tests automatiques à deux ont été interrompus une fois par la mise en veille de la manette Xbox (pause automatique des deux launchers) : normal.
 
 **Prochaines étapes**
-0. **Parties à deux, étape 3** : « Créer la partie » depuis le panneau sur ton PC (accepter le pare-feu), puis test sur deux PC du même réseau, puis à distance avec ton ami (Tailscale, ou port UDP 55440 ouvert). Refaire le paquet (`.\package.ps1`) pour le lui envoyer.
+0. **Parties à deux, étape 4** : test à distance avec ton ami (Tailscale de préférence, ou port UDP 55440 ouvert) ; refaire le paquet (`.\package.ps1`) pour le lui envoyer. Essayer d'autres jeux de `assets/multiplayer.json` et passer `tested` à `true` pour ceux qui marchent.
 0. Regarder le rendu du statut Discord sur le profil et dans la liste des membres.
 1. Tester à la manette : écran Réglages (X), curseur au stick droit (dans chaque disposition), R2, mode précision L2, pause automatique en débranchant la manette.
 2. Écouter les sons d'interface et les ajuster (ou les remplacer par des `.wav` dans `assets/sounds/`).

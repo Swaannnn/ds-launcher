@@ -29,7 +29,7 @@
         </div>
         <div id="hints">
             <span class="key">A</span> Jouer
-            <span class="key">R</span> À deux
+            <span id="hint-duo"><span class="key">R</span> À deux</span>
             <span class="key">Y</span> Favori
             <span class="key">Select</span> Tri
             <span class="key">X</span> Réglages

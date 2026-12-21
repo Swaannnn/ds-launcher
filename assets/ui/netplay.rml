@@ -1,32 +1,43 @@
 <rml>
 <head>
     <title>Jouer à deux</title>
-    <!-- Même présentation que les Réglages, plus quelques styles propres (netplay.rcss) -->
-    <link type="text/rcss" href="settings.rcss"/>
     <link type="text/rcss" href="netplay.rcss"/>
 </head>
 <body>
-    <!-- Panneau affiché par-dessus la bibliothèque (NetplayPanel), pour le jeu sélectionné -->
+    <!-- Panneau affiché par-dessus la bibliothèque (NetplayPanel), pour le jeu sélectionné.
+         data-item : élément qu'on peut sélectionner (voir NetplayPanel.cpp). -->
     <div id="overlay">
         <div id="panel">
-            <div id="s-title">Jouer à deux</div>
+            <div id="n-title">Jouer à deux</div>
             <div id="n-game"></div>
+            <div id="n-mode"></div>
 
-            <!-- data-row : ligne du panneau (voir NetplayPanel.cpp). Le texte des valeurs est ajouté par le code. -->
-            <div id="list">
-                <div class="section">Toi</div>
-                <div class="row" data-row="name"><span class="label">Pseudo</span><div class="value"><span class="field"></span></div></div>
-
-                <div class="section">Ouvrir une partie</div>
-                <div class="row" data-row="host"><span class="label">Créer la partie</span><div class="value"><span class="field"></span></div></div>
-
-                <div class="section">Rejoindre la partie d'un ami</div>
-                <div class="row" data-row="address"><span class="label">Adresse de l'hôte</span><div class="value"><span class="field"></span></div></div>
-                <div class="row" data-row="join"><span class="label">Rejoindre la partie</span><div class="value"><span class="field"></span></div></div>
+            <div id="n-name-row">
+                <div class="n-label">Ton pseudo</div>
+                <div class="input" data-item="name"><span class="input-text"></span></div>
             </div>
 
-            <div id="s-desc"></div>
-            <div id="s-hints"></div>
+            <div id="n-cards">
+                <div class="card">
+                    <div class="card-title">Créer la partie</div>
+                    <div class="card-text">Ton ami se connecte à toi. Envoie-lui ton adresse (clique dessus pour la copier) :</div>
+                    <div id="n-addresses"></div>
+                    <div id="n-copied"></div>
+                    <div class="card-note">Pas sur le même réseau ? Installez Tailscale tous les deux (voir LISEZMOI).</div>
+                    <div class="grow"></div>
+                    <div class="btn" data-item="host">Créer la partie</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Rejoindre un ami</div>
+                    <div class="card-text">Adresse envoyée par l'hôte :</div>
+                    <div class="input" data-item="address"><span class="input-text"></span></div>
+                    <div id="n-error"></div>
+                    <div class="grow"></div>
+                    <div class="btn" data-item="join">Rejoindre</div>
+                </div>
+            </div>
+
+            <div id="n-hints"></div>
         </div>
     </div>
 </body>

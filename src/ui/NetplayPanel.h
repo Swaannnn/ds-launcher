@@ -14,9 +14,11 @@ class App;
 namespace Rml { class ElementDocument; class Element; }
 
 // Panneau « Jouer à deux », par-dessus la bibliothèque (assets/ui/netplay.rml), pour le jeu
-// sélectionné : pseudo, créer la partie (hôte), adresse de l'hôte et rejoindre (invité).
-//   Haut / bas : choisir une ligne ; A : modifier ou lancer ; B / Échap : fermer.
-// Le pseudo et l'adresse se tapent au clavier (Ctrl+V colle une adresse reçue par message).
+// sélectionné. En haut le pseudo ; dessous deux cartes côte à côte :
+//   « Créer la partie » (adresses de ce PC, cliquables pour les copier, et le bouton hôte) ;
+//   « Rejoindre un ami » (adresse de l'hôte et le bouton invité).
+// Flèches / croix : se déplacer (gauche / droite change de carte) ; A : modifier, copier ou
+// lancer ; B / Échap : fermer. Le pseudo et l'adresse se tapent au clavier (Ctrl+V colle).
 class NetplayPanel : private Rml::EventListener {
 public:
     explicit NetplayPanel(App& app);
@@ -25,7 +27,8 @@ public:
     NetplayPanel& operator=(const NetplayPanel&) = delete;
 
     bool load();  // charge assets/ui/netplay.rml
-    void open(const std::string& gameTitle);
+    // modeText : ce que permet le jeu à deux (lu dans assets/multiplayer.json)
+    void open(const std::string& gameTitle, const std::string& modeText);
     void close();
     bool isOpen() const { return open_; }
 
@@ -37,19 +40,24 @@ public:
     std::function<void(const NetplayRequest&)> onLaunch;
 
 private:
-    // Même ordre que la table des noms (attribut data-row) dans NetplayPanel.cpp
-    enum class Row { Name, Host, Address, Join };
-    static bool isField(Row r) { return r == Row::Name || r == Row::Address; }  // texte à saisir
+    enum class Kind { Name, Address, Join, CopyIp, Host };
+    // Colonne d'un élément : le pseudo est au-dessus des deux cartes
+    enum Column { kTop = -1, kLeft = 0, kRight = 1 };
 
-    struct Line {
-        Row row;
+    struct Item {
+        Kind kind;
+        int column;
         Rml::Element* element;
-        Rml::Element* field;  // valeur affichée
-        std::string shown;    // dernier RML affiché (évite de refaire la mise en page)
+        size_t ip = 0;  // CopyIp : indice dans addresses_
     };
 
+    static bool isField(Kind k) { return k == Kind::Name || k == Kind::Address; }  // texte à saisir
+
+    void buildItems();  // à chaque ouverture : les adresses du PC ont pu changer
     void select(int index);
-    void activate();  // A sur la ligne sélectionnée
+    bool move(int dx, int dy);  // navigation à la manette / aux flèches
+    void activate();            // A sur l'élément sélectionné
+    void copyAddress(size_t ip);
 
     // --- Saisie au clavier (pseudo, adresse)
     void startEditing();
@@ -59,21 +67,22 @@ private:
     void paste();
     void handleEditEvent(const SDL_Event& e);
 
-    std::string fieldRml(Row r) const;  // valeur affichée (RML)
+    Rml::Element* fieldText(Kind k) const;  // <span class="input-text"> du champ
     void refreshFields();
-    void refreshDescription();
+    void refreshHints();
+    void setText(const char* id, const std::string& rml);
     void ProcessEvent(Rml::Event& event) override;  // souris (RmlUi)
 
     App& app_;
     Rml::ElementDocument* doc_ = nullptr;
-    std::vector<Line> lines_;
-    int selected_ = 0;
+    std::vector<Item> items_;
+    int selected_ = -1;
+    int lastColumn_ = kLeft;  // carte où revenir en descendant depuis le pseudo
     bool open_ = false;
-    std::string gameTitle_;
     std::vector<LocalAddress> addresses_;  // relues à chaque ouverture
 
     bool editing_ = false;
     std::string editBuffer_;
-    std::string error_;  // message d'erreur sous la ligne « Rejoindre » (adresse invalide...)
+    float caretTime_ = 0.0f;  // clignotement du curseur de saisie
     NavRepeat nav_;
 };

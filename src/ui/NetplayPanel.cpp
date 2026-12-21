@@ -7,11 +7,9 @@
 #include "ui/UiText.h"
 
 namespace {
-// Attribut data-row des lignes de netplay.rml, dans l'ordre de NetplayPanel::Row.
-const char* const kRowNames[] = {"name", "host", "address", "join"};
-
 constexpr size_t kMaxNameChars = 10;     // le pseudo d'une DS fait 10 caractères au plus
 constexpr size_t kMaxAddressBytes = 64;  // nom d'hôte ou adresse IP, avec « :port »
+constexpr float kCaretPeriod = 0.53f;    // demi-période du clignotement du curseur
 
 // Nombre de caractères d'un texte UTF-8 (on ne compte pas les octets de continuation)
 size_t utf8Length(const std::string& s) {
@@ -33,6 +31,12 @@ Rml::Element* findWithAttribute(Rml::Element* el, Rml::Element* stop, const char
 }
 
 std::string key(const char* name) { return std::string("<span class=\"key\">") + name + "</span> "; }
+
+std::string trimSpaces(const std::string& s) {
+    const auto first = s.find_first_not_of(' ');
+    if (first == std::string::npos) return "";
+    return s.substr(first, s.find_last_not_of(' ') - first + 1);
+}
 }  // namespace
 
 NetplayPanel::NetplayPanel(App& app) : app_(app) {}
@@ -54,40 +58,64 @@ bool NetplayPanel::load() {
         SDL_Log("[ui] document introuvable : %s", file.c_str());
         return false;
     }
-    Rml::Element* list = doc_->GetElementById("list");
-    for (int i = 0; list && i < list->GetNumChildren(); ++i) {
-        Rml::Element* el = list->GetChild(i);
-        const Rml::String name = el->GetAttribute<Rml::String>("data-row", "");
-        if (name.empty()) continue;  // titre de section
-        int r = -1;
-        for (int k = 0; k < (int)SDL_arraysize(kRowNames); ++k)
-            if (name == kRowNames[k]) r = k;
-        Rml::Element* field = el->QuerySelector(".field");
-        if (r < 0 || !field) {
-            SDL_Log("[ui] ligne inconnue dans netplay.rml : '%s'", name.c_str());
-            continue;
-        }
-        lines_.push_back({(Row)r, el, field, ""});
-    }
     // Souris : survol = sélection, clic = valider ; clic sur le fond sombre = fermer
     // (Mousemove et pas Mouseover : voir SettingsPanel::load).
     if (auto* overlay = doc_->GetElementById("overlay")) {
         overlay->AddEventListener(Rml::EventId::Click, this);
         overlay->AddEventListener(Rml::EventId::Mousemove, this);
     }
-    return lines_.size() == SDL_arraysize(kRowNames);
+    for (const char* name : {"name", "host", "address", "join"}) {
+        const std::string selector = std::string("[data-item=") + name + "]";
+        if (!doc_->QuerySelector(selector)) {
+            SDL_Log("[ui] netplay.rml : élément data-item=\"%s\" manquant", name);
+            return false;
+        }
+    }
+    return true;
 }
 
-void NetplayPanel::open(const std::string& gameTitle) {
+// Liste des éléments sélectionnables, dans l'ordre : pseudo, carte de gauche (adresses du PC
+// puis « Créer la partie »), carte de droite (adresse de l'hôte puis « Rejoindre »).
+void NetplayPanel::buildItems() {
+    items_.clear();
+    selected_ = -1;
+    auto item = [&](const char* name) { return doc_->QuerySelector(std::string("[data-item=") + name + "]"); };
+
+    // Les adresses de ce PC : une ligne cliquable chacune (A ou clic = copier)
+    std::string rml;
+    for (size_t i = 0; i < addresses_.size(); ++i)
+        rml += "<div class=\"addr\" data-item=\"ip\"><div class=\"ip\">" + escapeRml(addresses_[i].ip) +
+               "</div><div class=\"kind\">" + escapeRml(addresses_[i].kind) + "</div><div class=\"copy\">Copier</div></div>";
+    if (addresses_.empty()) rml = "<div class=\"none\">Aucun réseau trouvé sur ce PC.</div>";
+    Rml::Element* list = doc_->GetElementById("n-addresses");
+    if (list) list->SetInnerRML(rml);
+
+    items_.push_back({Kind::Name, kTop, item("name")});
+    size_t ip = 0;
+    for (int i = 0; list && i < list->GetNumChildren(); ++i) {
+        Rml::Element* el = list->GetChild(i);
+        if (el->HasAttribute("data-item")) items_.push_back({Kind::CopyIp, kLeft, el, ip++});
+    }
+    items_.push_back({Kind::Host, kLeft, item("host")});
+    items_.push_back({Kind::Address, kRight, item("address")});
+    items_.push_back({Kind::Join, kRight, item("join")});
+}
+
+void NetplayPanel::open(const std::string& gameTitle, const std::string& modeText) {
     if (!doc_ || open_) return;
     open_ = true;
-    gameTitle_ = gameTitle;
-    error_.clear();
     addresses_ = localAddresses();  // le PC a pu changer de réseau depuis la dernière fois
     for (const LocalAddress& a : addresses_) SDL_Log("[réseau] adresse de ce PC : %s (%s)", a.ip.c_str(), a.kind.c_str());
-    if (auto* el = doc_->GetElementById("n-game")) el->SetInnerRML(escapeRml(gameTitle));
+    buildItems();
+    setText("n-game", escapeRml(gameTitle));
+    setText("n-mode", modeText.empty() ? "" : "Mode à deux : " + escapeRml(modeText));
+    setText("n-copied", "");
+    setText("n-error", "");
     refreshFields();
-    select(selected_);
+    // Point de départ : « Rejoindre » si une adresse est déjà connue, sinon « Créer la partie »
+    const Kind start = app_.config().netplayAddress.empty() ? Kind::Host : Kind::Join;
+    for (int i = 0; i < (int)items_.size(); ++i)
+        if (items_[i].kind == start) select(i);
     doc_->Show();
     doc_->PullToFront();
     SDL_Log("[réseau] panneau « Jouer à deux » ouvert pour %s", gameTitle.c_str());
@@ -102,88 +130,141 @@ void NetplayPanel::close() {
 }
 
 // ---------------------------------------------------------------------------
-// Sélection et actions
+// Sélection et navigation
 // ---------------------------------------------------------------------------
 void NetplayPanel::select(int index) {
-    const int count = (int)lines_.size();
-    if (count == 0) return;
-    index = ((index % count) + count) % count;
-    lines_[selected_].element->SetClass("selected", false);
+    if (index < 0 || index >= (int)items_.size()) return;
+    if (selected_ >= 0) items_[selected_].element->SetClass("selected", false);
     selected_ = index;
-    lines_[selected_].element->SetClass("selected", true);
-    refreshDescription();
+    items_[selected_].element->SetClass("selected", true);
+    if (items_[selected_].column != kTop) lastColumn_ = items_[selected_].column;
+    refreshHints();
+}
+
+// Haut / bas : dans la carte (au-dessus de la première ligne : le pseudo).
+// Gauche / droite : l'autre carte (bouton vers bouton, sinon première ligne).
+// Renvoie false si on ne bouge pas (bord du panneau).
+bool NetplayPanel::move(int dx, int dy) {
+    if (selected_ < 0) return false;
+    const Item& cur = items_[selected_];
+    auto firstOf = [&](int column) {
+        for (int i = 0; i < (int)items_.size(); ++i)
+            if (items_[i].column == column) return i;
+        return -1;
+    };
+    auto buttonOf = [&](int column) {
+        for (int i = 0; i < (int)items_.size(); ++i)
+            if (items_[i].column == column && (items_[i].kind == Kind::Host || items_[i].kind == Kind::Join)) return i;
+        return -1;
+    };
+    int target = -1;
+    if (cur.column == kTop) {
+        if (dy > 0) target = firstOf(lastColumn_);
+        else if (dx) target = firstOf(dx < 0 ? kLeft : kRight);
+    } else if (dx) {
+        const int other = dx < 0 ? kLeft : kRight;
+        if (other == cur.column) return false;
+        const bool onButton = cur.kind == Kind::Host || cur.kind == Kind::Join;
+        target = onButton ? buttonOf(other) : firstOf(other);
+    } else if (dy < 0) {
+        // Ligne précédente de la même carte, ou le pseudo
+        target = 0;
+        for (int i = selected_ - 1; i > 0; --i)
+            if (items_[i].column == cur.column) { target = i; break; }
+    } else if (dy > 0) {
+        for (int i = selected_ + 1; i < (int)items_.size(); ++i)
+            if (items_[i].column == cur.column) { target = i; break; }
+    }
+    if (target < 0 || target == selected_) return false;
+    select(target);
+    return true;
 }
 
 void NetplayPanel::activate() {
-    const Row r = lines_[selected_].row;
+    const Item& cur = items_[selected_];
     app_.sounds().play(UiSound::Confirm);
-    if (isField(r)) {
+    if (isField(cur.kind)) {
         startEditing();
         return;
     }
+    if (cur.kind == Kind::CopyIp) {
+        copyAddress(cur.ip);
+        return;
+    }
     NetplayRequest request;
-    if (r == Row::Host) {
+    if (cur.kind == Kind::Host) {
         request.mode = NetplayRequest::Mode::Host;  // écoute sur toutes les adresses, port par défaut
     } else {
         const std::string& address = app_.config().netplayAddress;
         if (address.empty()) {  // pas encore d'adresse : on va la saisir
-            for (int i = 0; i < (int)lines_.size(); ++i)
-                if (lines_[i].row == Row::Address) select(i);
+            for (int i = 0; i < (int)items_.size(); ++i)
+                if (items_[i].kind == Kind::Address) select(i);
             startEditing();
             return;
         }
         request.mode = NetplayRequest::Mode::Join;
         if (!parseNetplayAddress(address, request) || request.address.empty()) {
-            error_ = "Adresse invalide : « " + address + " ». Exemple : 192.168.1.20 ou 192.168.1.20:55440.";
-            refreshDescription();
+            setText("n-error", "Adresse invalide. Exemple : 192.168.1.20 ou 192.168.1.20:55440");
             return;
         }
     }
-    SDL_Log("[réseau] lancement : %s %s", r == Row::Host ? "hôte" : "invité", request.address.c_str());
+    SDL_Log("[réseau] lancement : %s %s", cur.kind == Kind::Host ? "hôte" : "invité", request.address.c_str());
     if (onLaunch) onLaunch(request);
+}
+
+// Copie une adresse de ce PC dans le presse-papiers, à coller dans un message à l'ami.
+void NetplayPanel::copyAddress(size_t ip) {
+    if (ip >= addresses_.size()) return;
+    const std::string& text = addresses_[ip].ip;
+    if (SDL_SetClipboardText(text.c_str())) {
+        setText("n-copied", "Copiée ! Colle-la dans un message à ton ami.");
+        SDL_Log("[réseau] adresse copiée : %s", text.c_str());
+    } else {
+        setText("n-copied", "Copie impossible : donne-lui l'adresse à la main.");
+        SDL_Log("[réseau] copie impossible : %s", SDL_GetError());
+    }
 }
 
 // ---------------------------------------------------------------------------
 // Saisie au clavier
 // ---------------------------------------------------------------------------
 void NetplayPanel::startEditing() {
-    const Row r = lines_[selected_].row;
+    const Kind k = items_[selected_].kind;
     editing_ = true;
-    error_.clear();
-    editBuffer_ = r == Row::Name ? app_.config().playerName : app_.config().netplayAddress;
-    lines_[selected_].element->SetClass("editing", true);
+    caretTime_ = 0.0f;
+    setText("n-error", "");
+    editBuffer_ = k == Kind::Name ? app_.config().playerName : app_.config().netplayAddress;
+    items_[selected_].element->SetClass("editing", true);
     SDL_StartTextInput(app_.window());  // active les événements SDL_EVENT_TEXT_INPUT
     refreshFields();
-    refreshDescription();
+    refreshHints();
 }
 
 void NetplayPanel::finishEditing(bool keep) {
     if (!editing_) return;
     editing_ = false;
     SDL_StopTextInput(app_.window());
-    lines_[selected_].element->SetClass("editing", false);
+    const Kind k = items_[selected_].kind;
+    items_[selected_].element->SetClass("editing", false);
     if (keep) {
-        // Espaces autour retirés (adresse collée depuis un message)
-        const auto first = editBuffer_.find_first_not_of(' ');
-        const auto last = editBuffer_.find_last_not_of(' ');
-        const std::string text = first == std::string::npos ? "" : editBuffer_.substr(first, last - first + 1);
+        const std::string text = trimSpaces(editBuffer_);  // adresse collée depuis un message
         Config& config = app_.config();
-        const Row r = lines_[selected_].row;
-        (r == Row::Name ? config.playerName : config.netplayAddress) = text;
+        (k == Kind::Name ? config.playerName : config.netplayAddress) = text;
         config.save(app_.paths());
-        SDL_Log("[réseau] %s : '%s'", r == Row::Name ? "pseudo" : "adresse de l'hôte", text.c_str());
+        SDL_Log("[réseau] %s : '%s'", k == Kind::Name ? "pseudo" : "adresse de l'hôte", text.c_str());
         app_.sounds().play(UiSound::Toggle);
-        // Adresse saisie : la ligne suivante est « Rejoindre la partie »
-        if (r == Row::Address && !text.empty()) select(selected_ + 1);
+        refreshFields();
+        // Adresse saisie : on passe au bouton « Rejoindre », juste en dessous
+        if (k == Kind::Address && !text.empty()) move(0, 1);
     } else {
         app_.sounds().play(UiSound::Back);
+        refreshFields();
     }
-    refreshFields();
-    refreshDescription();
+    refreshHints();
 }
 
 void NetplayPanel::type(const char* utf8) {
-    const bool name = lines_[selected_].row == Row::Name;
+    const bool name = items_[selected_].kind == Kind::Name;
     for (const char* p = utf8; *p; ++p) {
         const unsigned char c = (unsigned char)*p;
         if (c < 0x20) continue;  // caractères de contrôle (retour à la ligne collé...)
@@ -196,6 +277,7 @@ void NetplayPanel::type(const char* utf8) {
             editBuffer_ += (char)c;
         }
     }
+    caretTime_ = 0.0f;  // curseur visible pendant qu'on tape
     refreshFields();
 }
 
@@ -203,6 +285,7 @@ void NetplayPanel::erase() {
     // Retire le dernier caractère UTF-8 (octets de continuation compris)
     while (!editBuffer_.empty() && ((unsigned char)editBuffer_.back() & 0xC0) == 0x80) editBuffer_.pop_back();
     if (!editBuffer_.empty()) editBuffer_.pop_back();
+    caretTime_ = 0.0f;
     refreshFields();
 }
 
@@ -248,75 +331,66 @@ void NetplayPanel::handleEditEvent(const SDL_Event& e) {
 // ---------------------------------------------------------------------------
 // Affichage
 // ---------------------------------------------------------------------------
-std::string NetplayPanel::fieldRml(Row r) const {
-    const bool editingThis = editing_ && lines_[selected_].row == r;
-    if (editingThis) return escapeRml(editBuffer_) + "<span class=\"caret\">|</span>";
-    const Config& c = app_.config();
-    switch (r) {
-    case Row::Name: return c.playerName.empty() ? "" : escapeRml(c.playerName);
-    case Row::Host: return addresses_.empty() ? "" : escapeRml(addresses_.front().ip);
-    case Row::Address: return escapeRml(c.netplayAddress);
-    case Row::Join: return "";
-    }
-    return "";
+Rml::Element* NetplayPanel::fieldText(Kind k) const {
+    for (const Item& it : items_)
+        if (it.kind == k) return it.element->QuerySelector(".input-text");
+    return nullptr;
 }
 
+// Texte des deux champs : la saisie en cours avec son curseur, sinon la valeur enregistrée,
+// sinon un texte d'exemple grisé.
 void NetplayPanel::refreshFields() {
-    for (Line& line : lines_) {
-        std::string rml = fieldRml(line.row);
-        bool empty = false;
-        if (rml.empty() && line.row == Row::Name) { rml = "automatique"; empty = true; }
-        if (rml.empty() && line.row == Row::Address) { rml = "à saisir"; empty = true; }
-        line.field->SetClass("empty", empty);
-        if (rml == line.shown) continue;
-        line.shown = rml;
-        line.field->SetInnerRML(rml);
+    const Config& c = app_.config();
+    const bool editingName = editing_ && items_[selected_].kind == Kind::Name;
+    const bool editingAddress = editing_ && items_[selected_].kind == Kind::Address;
+    struct Field {
+        Kind kind;
+        bool editing;
+        const std::string& value;
+        const char* placeholder;
+    };
+    const Field fields[] = {
+        {Kind::Name, editingName, c.playerName, "Joueur 1 ou Joueur 2"},
+        {Kind::Address, editingAddress, c.netplayAddress, "exemple : 192.168.1.20"},
+    };
+    for (const Field& f : fields) {
+        Rml::Element* el = fieldText(f.kind);
+        if (!el) continue;
+        std::string rml;
+        bool placeholder = false;
+        if (f.editing) {
+            rml = escapeRml(editBuffer_) + "<span class=\"caret\"></span>";
+        } else if (f.value.empty()) {
+            rml = f.placeholder;
+            placeholder = true;
+        } else {
+            rml = escapeRml(f.value);
+        }
+        el->SetClass("placeholder", placeholder);
+        el->SetInnerRML(rml);
     }
 }
 
-// Explication de la ligne sélectionnée, et aides du bas.
-void NetplayPanel::refreshDescription() {
-    std::string desc, hints;
-    const std::string game = escapeRml(gameTitle_);
+// Aides du bas, selon l'élément sélectionné.
+void NetplayPanel::refreshHints() {
+    std::string hints;
     if (editing_) {
-        desc = lines_[selected_].row == Row::Name
-                   ? "Tape ton pseudo au clavier (10 caractères au plus)."
-                   : "Tape l'adresse donnée par l'hôte, ou colle-la avec Ctrl+V. Exemple : 192.168.1.20";
-        hints = key("Entrée") + "Valider " + key("Échap") + "Annuler " + key("Ctrl+V") + "Coller";
-    } else {
-        switch (lines_[selected_].row) {
-        case Row::Name:
-            desc = "Ton nom dans le jeu. Il doit être différent de celui de ton ami. Vide : « Joueur 1 » pour "
-                   "l'hôte, « Joueur 2 » pour l'invité.";
-            hints = key("A") + "Modifier (au clavier)";
-            break;
-        case Row::Host: {
-            desc = "Lance " + game + " et attend ton ami. Donne-lui ton adresse : ";
-            if (addresses_.empty()) desc += "<span class=\"error\">aucun réseau trouvé sur ce PC.</span>";
-            for (size_t i = 0; i < addresses_.size(); ++i)
-                desc += std::string(i ? ", " : "") + "<span class=\"addr\">" + escapeRml(addresses_[i].ip) +
-                        "</span> (" + escapeRml(addresses_[i].kind) + ")";
-            desc += ".<br/>Par Internet : utilisez Tailscale tous les deux, ou ouvre le port UDP 55440 de ta box "
-                    "vers ce PC. La première fois, Windows demande d'autoriser DS Launcher : accepte.";
-            hints = key("A") + "Créer la partie";
-            break;
+        hints = key("Entrée") + "Valider" + key("Échap") + "Annuler" + key("Ctrl+V") + "Coller";
+    } else if (selected_ >= 0) {
+        switch (items_[selected_].kind) {
+        case Kind::Name: hints = key("A") + "Modifier le pseudo (clavier)"; break;
+        case Kind::Address: hints = key("A") + "Saisir l'adresse (clavier)"; break;
+        case Kind::CopyIp: hints = key("A") + "Copier l'adresse"; break;
+        case Kind::Host: hints = key("A") + "Créer la partie"; break;
+        case Kind::Join: hints = key("A") + "Rejoindre"; break;
         }
-        case Row::Address:
-            desc = "L'adresse que t'a donnée l'hôte (exemple : 192.168.1.20). Ajoute « :port » s'il n'utilise pas "
-                   "le port 55440.";
-            hints = key("A") + "Modifier (au clavier)";
-            break;
-        case Row::Join:
-            desc = error_.empty() ? "Lance " + game + " et rejoint la partie de l'hôte. Vous devez avoir le même "
-                                                      "jeu, dans la même version."
-                                  : "<span class=\"error\">" + escapeRml(error_) + "</span>";
-            hints = key("A") + "Rejoindre";
-            break;
-        }
-        hints += " " + key("B") + "Retour";
+        hints += key("B") + "Fermer";
     }
-    if (auto* el = doc_->GetElementById("s-desc")) el->SetInnerRML(desc);
-    if (auto* el = doc_->GetElementById("s-hints")) el->SetInnerRML(hints);
+    setText("n-hints", hints);
+}
+
+void NetplayPanel::setText(const char* id, const std::string& rml) {
+    if (auto* el = doc_->GetElementById(id)) el->SetInnerRML(rml);
 }
 
 // ---------------------------------------------------------------------------
@@ -355,13 +429,16 @@ void NetplayPanel::handleEvent(const SDL_Event& e) {
 }
 
 void NetplayPanel::update(float dt) {
-    if (!open_ || editing_) return;  // pendant la saisie, les flèches ne changent pas de ligne
-    int dx = 0, dy = 0;
-    if (nav_.update(dt, app_.gamepad(), dx, dy) && dy) {
-        app_.sounds().play(UiSound::Move);
-        error_.clear();
-        select(selected_ + dy);
+    if (!open_) return;
+    if (editing_) {  // pendant la saisie, les flèches ne bougent pas : le curseur clignote
+        caretTime_ += dt;
+        const bool on = SDL_fmodf(caretTime_, 2.0f * kCaretPeriod) < kCaretPeriod;
+        if (Rml::Element* text = fieldText(items_[selected_].kind))
+            if (Rml::Element* caret = text->QuerySelector(".caret")) caret->SetClass("off", !on);
+        return;
     }
+    int dx = 0, dy = 0;
+    if (nav_.update(dt, app_.gamepad(), dx, dy) && move(dx, dy)) app_.sounds().play(UiSound::Move);
 }
 
 void NetplayPanel::ProcessEvent(Rml::Event& event) {
@@ -371,16 +448,16 @@ void NetplayPanel::ProcessEvent(Rml::Event& event) {
     const bool click = event.GetId() == Rml::EventId::Click;
     if (editing_) {  // pendant la saisie : un clic ailleurs valide ce qui est tapé
         if (click) finishEditing(true);
-        return;
+        if (!click) return;
     }
     if (click && target == overlay) {
         close();
         return;
     }
-    Rml::Element* rowEl = findWithAttribute(target, overlay, "data-row");
-    if (!rowEl) return;
-    for (int i = 0; i < (int)lines_.size(); ++i) {
-        if (lines_[i].element != rowEl) continue;
+    Rml::Element* itemEl = findWithAttribute(target, overlay, "data-item");
+    if (!itemEl) return;
+    for (int i = 0; i < (int)items_.size(); ++i) {
+        if (items_[i].element != itemEl) continue;
         if (i != selected_) select(i);
         if (click) activate();
         return;

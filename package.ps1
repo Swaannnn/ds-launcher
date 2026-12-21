@@ -40,6 +40,8 @@ Copy-Item "$src\*.dll" $dest                 # SDL3, SDL3_image, RmlUi, FreeType
 Copy-Item -Recurse "$src\assets" "$dest\assets"
 Copy-Item -Recurse "$src\cores" "$dest\cores"
 New-Item -ItemType Directory "$dest\roms", "$dest\covers" | Out-Null  # pour montrer où mettre jeux et jaquettes
+# Licences : le cœur melonDS DS est sous GPL-3, son texte complet doit l'accompagner
+Copy-Item -Recurse "res\licences" "$dest\licences"
 (Get-Content "res\LISEZMOI.txt" -Raw -Encoding UTF8).Replace("{VERSION}", $version) |
     Set-Content "$dest\LISEZMOI.txt" -Encoding UTF8
 

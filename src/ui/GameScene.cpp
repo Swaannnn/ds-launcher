@@ -119,7 +119,8 @@ bool GameScene::start(std::string& error) {
     core_->cb.audio = [this](const int16_t* data, size_t frames) { audio_.push(data, frames); };
     core_->cb.inputPoll = [] {};  // l'état est mis à jour par la boucle d'événements de l'App
     core_->cb.inputState = [this](unsigned port, unsigned device, unsigned, unsigned id) -> int16_t {
-        if (port != 0) return 0;
+        // Menu ouvert : le jeu ne reçoit rien (en partie à deux, il continue de tourner)
+        if (port != 0 || paused_) return 0;
         switch (device & RETRO_DEVICE_MASK) {
         case RETRO_DEVICE_JOYPAD:  return input_.joypad(id) ? 1 : 0;
         case RETRO_DEVICE_POINTER: return input_.pointer(id, video_.frameWidth(), video_.frameHeight());
@@ -280,7 +281,9 @@ void GameScene::openPause() {
         return;
     }
     paused_ = true;
-    audio_.pause(true);
+    // Partie à deux : le jeu continue (l'autre console attend nos réponses en permanence ;
+    // l'arrêter figerait l'autre joueur). Seules nos commandes sont coupées.
+    if (!net_) audio_.pause(true);
     app_.sounds().play(UiSound::Confirm);
     input_.releaseMouse();
     SDL_ShowCursor();  // le menu se pilote aussi à la souris
@@ -288,6 +291,8 @@ void GameScene::openPause() {
     refreshSaveDate();
     refreshVolume();
     refreshLayout();
+    if (auto* title = doc_->GetElementById("p-title")) title->SetInnerRML(net_ ? "Menu" : "Pause");
+    if (net_) notify("Partie à deux : le jeu continue pendant le menu", 3.0f);
     doc_->GetElementById("pause")->SetClass("visible", true);
     SDL_Log("[jeu] pause");
 }
@@ -585,6 +590,13 @@ void GameScene::update(float dt) {
             Action a = Action::Resume;
             if (dx && selectedAction(a) && a == Action::Volume) changeVolume(dx * 10);
             if (dx && selectedAction(a) && a == Action::Layout) changeLayout(dx);
+        }
+        // Partie à deux : le jeu tourne derrière le menu, sans nos commandes (inputState renvoie 0)
+        if (net_) {
+            updateTouchArea();
+            core_->netFramePoll();
+            core_->runFrame();
+            return;
         }
         // Aperçu d'une nouvelle disposition derrière le menu : quelques images, sans
         // aucune entrée (le A qui a servi dans le menu ne doit pas arriver au jeu).

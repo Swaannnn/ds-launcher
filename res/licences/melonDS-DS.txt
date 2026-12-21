@@ -1,0 +1,13 @@
+melonDS DS (cores\melondsds_libretro.dll)
+=========================================
+
+Cœur d'émulation Nintendo DS utilisé par DS Launcher, fourni sans modification.
+
+Auteurs : Jesse Talavera et les contributeurs de melonDS DS ; basé sur melonDS
+(Arisotura et les contributeurs de melonDS).
+
+Licence : GNU General Public License, version 3 (texte complet : GPL-3.0.txt,
+dans ce dossier).
+
+Code source : https://github.com/JesseTG/melonds-ds
+              https://github.com/melonDS-emu/melonDS
