@@ -30,7 +30,7 @@ jobs:
     runs-on: windows-latest
     defaults:
       run:
-        shell: powershell   # Windows PowerShell 5.1, comme sur le PC de développement
+        shell: pwsh   # lit les scripts en UTF-8 (powershell 5.1 les lirait en ANSI : accents cassés)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,11 +64,11 @@ jobs:
 
       - name: Compilation et paquet
         run: |
-          .\package.ps1
+          # package.ps1 lancé avec Windows PowerShell 5.1, comme sur le PC de développement
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Release
-        shell: pwsh   # lit le script en UTF-8 : accents des notes de version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
