@@ -13,6 +13,7 @@ Stack : C++20, CMake + vcpkg (manifeste, `builtin-baseline` fixé), SDL3, SDL3_i
 - `cores\` et `assets\` sont copiés à côté de l'exe après chaque build. **Modifier les fichiers dans `assets\` à la racine**, jamais dans `build\`.
 - Config utilisateur : `build\Debug\settings.json` (créé au 1er lancement).
 - Logs : console en Debug ; la Release n'a **pas de console**, tout est dans `build\Release\logs\ds-launcher.log` (aussi écrit en Debug).
+- CI : `.github/workflows/release.yml` publie la release `v<version>` (zip de `package.ps1`) à chaque push sur `main` ; une version déjà publiée est remplacée. Changer `kAppVersion` pour en créer une nouvelle.
 - `.\package.ps1` (option `-NoBuild`) : compile en Release et prépare `dist\DS-Launcher-<version>\` + `.zip`. Version unique : `src/app/Version.h`. Texte pour l'utilisateur final : `res/LISEZMOI.txt`.
 - Après avoir ajouté un fichier `.cpp`, l'ajouter à `add_executable` dans `CMakeLists.txt`.
 - Après avoir ajouté une dépendance dans `vcpkg.json`, ajouter aussi `find_package` + `target_link_libraries`.

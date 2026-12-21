@@ -1,0 +1,100 @@
+# Publie une version (release GitHub) à chaque push sur main.
+#
+# Le nom vient de src/app/Version.h : « v0.24 » avec l'archive DS-Launcher-0.24.zip faite par
+# package.ps1. Si cette version existe déjà, elle est remplacée (nouvelle archive, étiquette
+# déplacée sur le dernier commit). Pour une nouvelle version, changer kAppVersion.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']   # PLAN.md, README.md... : rien à recompiler
+  workflow_dispatch:          # bouton « Run workflow » dans l'onglet Actions
+
+permissions:
+  contents: write             # créer la release et son étiquette
+
+concurrency:
+  group: release              # deux pushes rapprochés : l'un après l'autre
+  cancel-in-progress: false
+
+env:
+  # Cœur melonDS DS : version officielle, empreinte vérifiée
+  MELONDSDS_URL: https://github.com/JesseTG/melonds-ds/releases/download/v1.4.0/melondsds_libretro-win32-x86_64-Release.zip
+  MELONDSDS_SHA256: c7e6b58c667075a2a9868f2c3ba7a98e24200410a6da3051a7c555f1f0eef8ef
+  # Dépendances déjà compilées par vcpkg, gardées d'une exécution à l'autre (actions/cache)
+  VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg-cache,readwrite
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell   # Windows PowerShell 5.1, comme sur le PC de développement
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache des dépendances vcpkg
+        uses: actions/cache@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-${{ hashFiles('vcpkg.json') }}
+          restore-keys: vcpkg-
+
+      - name: vcpkg
+        run: |
+          # Clone complet : le « builtin-baseline » de vcpkg.json doit faire partie de son historique
+          git clone --quiet https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP\vcpkg"
+          & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory -Force vcpkg-cache | Out-Null
+          "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Cœur melonDS DS
+        run: |
+          $zip = "$env:RUNNER_TEMP\melondsds.zip"
+          Invoke-WebRequest $env:MELONDSDS_URL -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($hash -ne $env:MELONDSDS_SHA256) { Write-Error "Empreinte inattendue du cœur : $hash"; exit 1 }
+          Expand-Archive $zip "$env:RUNNER_TEMP\melondsds"
+          New-Item -ItemType Directory -Force cores | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\melondsds\*\cores\melondsds_libretro.dll" cores\
+
+      - name: Compilation et paquet
+        run: |
+          .\package.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Release
+        shell: pwsh   # lit le script en UTF-8 : accents des notes de version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Select-String -Path src\app\Version.h -Pattern 'kAppVersion = "([^"]+)"').Matches[0].Groups[1].Value
+          $tag = "v$version"
+          $zip = "dist\DS-Launcher-$version.zip"
+          if (-not (Test-Path $zip)) { Write-Error "$zip introuvable"; exit 1 }
+
+          # Même version déjà publiée : on la remplace par celle de ce commit
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "La version $tag existe déjà : remplacement"
+            gh release delete $tag --cleanup-tag --yes
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+          # Texte de la release : message du commit (sans la ligne Co-Authored-By), puis le mode d'emploi
+          [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false   # accents de git log
+          $message = (git log -1 --format=%B | Where-Object { $_ -notmatch '^Co-Authored-By' }) -join "`n"
+          $notes = @"
+          $($message.Trim())
+
+          ---
+          Dézipper le dossier, mettre ses jeux .nds dans roms, puis lancer ds-launcher.exe (voir LISEZMOI.txt).
+          Compilé automatiquement depuis le commit $env:GITHUB_SHA.
+          "@
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\notes.md", $notes, (New-Object Text.UTF8Encoding $false))
+          gh release create $tag $zip --target $env:GITHUB_SHA --title "DS Launcher $version" --notes-file "$env:RUNNER_TEMP\notes.md" --latest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
