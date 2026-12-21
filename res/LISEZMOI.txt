@@ -53,9 +53,10 @@ assets\multiplayer.json ; seul New Super Mario Bros. a été essayé pour l'inst
 1. Choisissez le jeu dans la bibliothèque, puis R (manette), D (clavier) ou le
    bouton « Jouer à deux ».
 2. « Ton pseudo » : votre nom dans le jeu, différent de celui de l'autre joueur.
-3. L'un des deux choisit « Créer la partie » : il est l'hôte. Le panneau affiche son
-   adresse (par exemple 192.168.1.20) ; un clic dessus (ou A) la copie, à coller
-   dans un message à l'autre joueur.
+3. L'un des deux choisit « Créer la partie » : il est l'hôte. Le panneau affiche ses
+   adresses : « réseau local » (par exemple 192.168.1.20) si l'autre est chez lui,
+   « Internet » s'il est ailleurs. Un clic dessus (ou A) la copie, à coller dans un
+   message à l'autre joueur.
 4. L'autre colle cette adresse dans « Rejoindre un ami » (Ctrl+V), puis choisit
    « Rejoindre ».
 5. Dans le jeu, allez tous les deux dans son mode à plusieurs (sans-fil DS) : les
@@ -65,7 +66,7 @@ La première fois, Windows demande d'autoriser DS Launcher sur le réseau : acce
 Même réseau (même box) : rien d'autre à faire. À distance, par Internet : le plus
 simple est d'installer Tailscale (gratuit) tous les deux et d'utiliser l'adresse
 Tailscale de l'hôte (100.x.x.x). Sinon, l'hôte doit ouvrir le port UDP 55440 de sa
-box vers son PC et donner son adresse publique. Par Internet, le jeu peut ralentir
+box vers son PC et donner son adresse « Internet ». Par Internet, le jeu peut ralentir
 ou se déconnecter si la connexion est trop lente : le sans-fil de la DS est prévu
 pour deux consoles à quelques mètres.
 Pendant une partie à deux, Échap ouvre le menu sans arrêter le jeu (l'autre joueur

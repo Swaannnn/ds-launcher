@@ -22,6 +22,7 @@ add_executable(ds-launcher
     src/library/NdsRom.cpp
     src/library/Library.cpp
     src/net/NetSession.cpp
+    src/net/PublicAddress.cpp
     src/ui/GameScene.cpp
     src/ui/LibraryScene.cpp
     src/ui/NetplayPanel.cpp
@@ -38,7 +39,7 @@ if(WIN32)
     # Debug : on garde la console pour suivre les messages en direct.
     set_target_properties(ds-launcher PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
     # Réseau Windows (Winsock) : parties à deux (src/net/NetSession.cpp)
-    target_link_libraries(ds-launcher PRIVATE ws2_32 iphlpapi)
+    target_link_libraries(ds-launcher PRIVATE ws2_32 iphlpapi winhttp)
 endif()
 
 target_include_directories(ds-launcher PRIVATE src third_party/libretro third_party/rmlui_backends)

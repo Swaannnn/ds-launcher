@@ -86,7 +86,12 @@ void NetplayPanel::buildItems() {
     for (size_t i = 0; i < addresses_.size(); ++i)
         rml += "<div class=\"addr\" data-item=\"ip\"><div class=\"ip\">" + escapeRml(addresses_[i].ip) +
                "</div><div class=\"kind\">" + escapeRml(addresses_[i].kind) + "</div><div class=\"copy\">Copier</div></div>";
-    if (addresses_.empty()) rml = "<div class=\"none\">Aucun réseau trouvé sur ce PC.</div>";
+    if (local_.empty()) rml = "<div class=\"none\">Aucun réseau trouvé sur ce PC.</div>" + rml;
+    // Adresse Internet pas encore connue : ligne d'attente (pas sélectionnable)
+    if (public_.ip.empty() && public_.pending)
+        rml += "<div class=\"addr wait\"><div class=\"ip\">Adresse Internet…</div><div class=\"kind\">recherche</div></div>";
+    else if (public_.ip.empty() && public_.failed)
+        rml += "<div class=\"addr wait\"><div class=\"ip\">Adresse Internet</div><div class=\"kind\">introuvable</div></div>";
     Rml::Element* list = doc_->GetElementById("n-addresses");
     if (list) list->SetInnerRML(rml);
 
@@ -101,12 +106,40 @@ void NetplayPanel::buildItems() {
     items_.push_back({Kind::Join, kRight, item("join")});
 }
 
+// Adresses affichées = celles des cartes réseau, plus l'adresse Internet (si elle est connue et
+// différente). Refait la liste sans perdre l'élément sélectionné.
+void NetplayPanel::refreshAddresses() {
+    public_ = publicAddress();
+    addresses_ = local_;
+    bool known = false;
+    for (const LocalAddress& a : local_) known = known || a.ip == public_.ip;
+    if (!public_.ip.empty() && !known) addresses_.push_back({public_.ip, "Internet"});
+
+    const bool had = selected_ >= 0;
+    const Kind kind = had ? items_[selected_].kind : Kind::Host;
+    const size_t ip = had ? items_[selected_].ip : 0;
+    buildItems();
+    if (!had) return;
+    int target = -1;
+    for (int i = 0; i < (int)items_.size(); ++i) {
+        if (items_[i].kind != kind) continue;
+        if (kind != Kind::CopyIp || items_[i].ip == ip) target = i;
+    }
+    if (target < 0)
+        for (int i = 0; i < (int)items_.size(); ++i)
+            if (items_[i].kind == Kind::Host) target = i;
+    select(target);
+}
+
 void NetplayPanel::open(const std::string& gameTitle, const std::string& modeText) {
     if (!doc_ || open_) return;
     open_ = true;
-    addresses_ = localAddresses();  // le PC a pu changer de réseau depuis la dernière fois
-    for (const LocalAddress& a : addresses_) SDL_Log("[réseau] adresse de ce PC : %s (%s)", a.ip.c_str(), a.kind.c_str());
-    buildItems();
+    local_ = localAddresses();  // le PC a pu changer de réseau depuis la dernière fois
+    for (const LocalAddress& a : local_) SDL_Log("[réseau] adresse de ce PC : %s (%s)", a.ip.c_str(), a.kind.c_str());
+    requestPublicAddress();  // réponse plus tard, vue dans update()
+    selected_ = -1;
+    for (Item& it : items_) it.element->SetClass("selected", false);
+    refreshAddresses();
     setText("n-game", escapeRml(gameTitle));
     setText("n-mode", modeText.empty() ? "" : "Mode à deux : " + escapeRml(modeText));
     setText("n-copied", "");
@@ -430,6 +463,10 @@ void NetplayPanel::handleEvent(const SDL_Event& e) {
 
 void NetplayPanel::update(float dt) {
     if (!open_) return;
+    // Réponse de la recherche de l'adresse Internet (fil séparé) : liste des adresses refaite
+    const PublicAddressStatus status = publicAddress();
+    if (status.ip != public_.ip || status.pending != public_.pending || status.failed != public_.failed)
+        refreshAddresses();
     if (editing_) {  // pendant la saisie, les flèches ne bougent pas : le curseur clignote
         caretTime_ += dt;
         const bool on = SDL_fmodf(caretTime_, 2.0f * kCaretPeriod) < kCaretPeriod;
