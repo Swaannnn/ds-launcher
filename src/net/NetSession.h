@@ -1,6 +1,9 @@
 #pragma once
 #include <cstdint>
+#include <atomic>
 #include <deque>
+#include <mutex>
+#include <thread>
 #include <functional>
 #include <string>
 #include <vector>
@@ -14,6 +17,13 @@ struct LocalAddress {
 };
 // Adresses des cartes réseau actives (sans les cartes virtuelles sans passerelle, sauf Tailscale).
 std::vector<LocalAddress> localAddresses();
+
+// Ce que donne un délai aller-retour pour le sans-fil DS. Mesuré avec New Super Mario Bros.
+// (Mario contre Luigi) : 10 ms = pleine vitesse, 24 ms = 62 %, 60 ms = 6 %.
+enum class DelayQuality { Good, Slow, TooSlow };
+inline DelayQuality delayQuality(int ms) {
+    return ms <= 12 ? DelayQuality::Good : ms <= 20 ? DelayQuality::Slow : DelayQuality::TooSlow;
+}
 
 // Partie à deux entre deux launchers (le « sans-fil local » de la DS, par le réseau).
 //
@@ -56,6 +66,9 @@ public:
 
     bool connected() const { return peer_; }  // l'autre joueur est là
     const std::string& peerName() const { return peerName_; }
+    // Délai aller-retour avec l'autre joueur, en ms (-1 : pas encore mesuré). Mesuré chaque seconde.
+    int delayMs() const { return delayMs_; }
+    int delayMeasures() const { return (int)delaySamples_.size(); }  // mesures prises en compte (5 au plus)
     std::string stateText() const;            // une phrase pour le joueur
 
     CoreHooks core;
@@ -69,6 +82,7 @@ private:
     void handle(const uint8_t* data, size_t size, uint32_t ip, uint16_t port);
     void handleAsHost(uint8_t type, const uint8_t* payload, size_t size, uint32_t ip, uint16_t port);
     void handleAsGuest(uint8_t type, const uint8_t* payload, size_t size);
+    bool handleDelay(uint8_t type, const uint8_t* payload, size_t size);  // Ping / Pong
     void peerLost(const std::string& why);
     void status(const std::string& message);
 
@@ -86,9 +100,28 @@ private:
     bool coreStarted_ = false;
     bool refused_ = false;  // invité : l'hôte a refusé (pas le même jeu...) : on n'insiste pas
 
-    uint64_t lastSentMs_ = 0, lastReceivedMs_ = 0, lastHelloMs_ = 0;
+    uint64_t lastSentMs_ = 0, lastReceivedMs_ = 0, lastHelloMs_ = 0, lastPingMs_ = 0;
+    std::deque<uint32_t> delaySamples_;  // dernières mesures (microsecondes)
+    int delayMs_ = -1;
+    unsigned delayCount_ = 0;
     bool tooBigLogged_ = false, badVersionLogged_ = false;
-    std::vector<uint8_t> out_, in_;
+    std::vector<uint8_t> out_;
+
+    // Réception sur un fil à part (receiveLoop) : il répond aux Ping tout de suite et note
+    // l'heure d'arrivée exacte des Pong. Lus une fois par image, le délai serait faussé
+    // d'environ 16 ms. Les paquets reçus attendent dans inbox_ que receiveAll() les traite.
+    struct Received {
+        std::vector<uint8_t> data;
+        uint32_t ip;
+        uint16_t port;
+        int64_t rttUs;  // Pong : délai mesuré à l'arrivée (-1 sinon)
+    };
+    void receiveLoop();
+    std::thread receiver_;
+    std::atomic<bool> stopReceiver_{false};
+    std::mutex inboxMutex_;
+    std::vector<Received> inbox_, inboxWork_;
+    int64_t pendingRttUs_ = -1;  // délai du Pong en cours de traitement (handleDelay)
 
     // Tests seulement : délai ajouté à chaque envoi (variable d'environnement DSL_LATENCE_MS),
     // pour imiter une partie par Internet entre deux launchers du même PC.
@@ -100,4 +133,5 @@ private:
     };
     uint32_t latencyMs_ = 0;
     std::deque<Delayed> delayed_;
+    std::mutex delayedMutex_;  // delayed_ est rempli par les deux fils
 };

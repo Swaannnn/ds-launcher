@@ -68,6 +68,7 @@ private:
     void ProcessEvent(Rml::Event& event) override;  // souris (RmlUi)
 
     void notify(const std::string& text, float seconds = 2.5f);  // message court au joueur
+    void refreshDelay();  // partie à deux : délai avec l'autre joueur, en haut à droite
 
     // --- Partie à deux (net/NetSession.h)
     bool openNetplay(const std::string& gameCode, std::string& error);
@@ -79,6 +80,8 @@ private:
     NetplayRequest netplay_;               // partie à deux demandée au lancement
     std::unique_ptr<NetSession> net_;      // la session, si partie à deux
     std::string playerName_;               // pseudo donné au cœur (partie à deux)
+    int shownDelay_ = -2;          // délai affiché (-1 : aucun ; -2 : rien affiché encore)
+    bool delayAnnounced_ = false;  // message « Délai avec ... » déjà montré pour cette connexion
 
     Rml::ElementDocument* doc_ = nullptr;  // assets/ui/game.rml : menu pause et messages
     Rml::Element* menu_ = nullptr;

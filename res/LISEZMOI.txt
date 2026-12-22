@@ -69,6 +69,10 @@ Tailscale de l'hôte (100.x.x.x). Sinon, l'hôte doit ouvrir le port UDP 55440 d
 box vers son PC et donner son adresse « Internet ». Par Internet, le jeu peut ralentir
 ou se déconnecter si la connexion est trop lente : le sans-fil de la DS est prévu
 pour deux consoles à quelques mètres.
+Pendant la partie, le délai avec l'autre joueur s'affiche en haut à droite : en vert
+(12 ms ou moins), tout va bien ; en orange, le jeu peut ralentir ; en rouge (plus de
+20 ms), il ralentira beaucoup. Pour le réduire : câble Ethernet des deux côtés plutôt
+que le Wi-Fi.
 Pendant une partie à deux, Échap ouvre le menu sans arrêter le jeu (l'autre joueur
 continue) ; votre personnage ne bouge plus tant que le menu est ouvert.
 

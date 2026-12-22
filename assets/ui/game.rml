@@ -28,6 +28,9 @@
         </div>
     </div>
 
+    <!-- Partie à deux : délai avec l'autre joueur (en haut à droite, coloré selon sa qualité) -->
+    <div id="net-delay"></div>
+
     <!-- Message temporaire : en dernier pour passer au-dessus du menu -->
     <div id="osd"></div>
 </body>

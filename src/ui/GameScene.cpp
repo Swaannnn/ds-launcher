@@ -272,6 +272,34 @@ void GameScene::notify(const std::string& text, float seconds) {
     }
 }
 
+// Partie à deux : délai aller-retour avec l'autre joueur (mesuré chaque seconde par
+// NetSession), en haut à droite : vert = parfait, orange = le jeu peut ralentir, rouge = trop
+// lent. Au premier délai fiable (3 mesures), un message explique ce qu'il donne.
+void GameScene::refreshDelay() {
+    if (!doc_) return;
+    const int ms = net_->connected() ? net_->delayMs() : -1;
+    if (ms < 0) delayAnnounced_ = false;  // déconnecté : on réannoncera à la prochaine connexion
+    const DelayQuality quality = delayQuality(ms);
+    if (ms >= 0 && !delayAnnounced_ && net_->delayMeasures() >= 3) {
+        delayAnnounced_ = true;
+        const std::string head = "Délai avec " + net_->peerName() + " : " + std::to_string(ms) + " ms";
+        notify(quality == DelayQuality::Good   ? head + " : parfait pour jouer à deux"
+               : quality == DelayQuality::Slow ? head + " : le jeu risque de ralentir"
+                                               : head + " : trop lent, le jeu va beaucoup ralentir (il faut moins de 15 ms)",
+               7.0f);
+    }
+    if (ms == shownDelay_) return;  // rien de neuf : on ne touche pas au document
+    shownDelay_ = ms;
+    Rml::Element* el = doc_->GetElementById("net-delay");
+    if (!el) return;
+    el->SetClass("visible", ms >= 0);
+    if (ms < 0) return;
+    el->SetClass("good", quality == DelayQuality::Good);
+    el->SetClass("slow", quality == DelayQuality::Slow);
+    el->SetClass("bad", quality == DelayQuality::TooSlow);
+    el->SetInnerRML("Délai " + std::to_string(ms) + " ms");
+}
+
 // ---------------------------------------------------------------------------
 // Menu pause
 // ---------------------------------------------------------------------------
@@ -577,7 +605,10 @@ void GameScene::update(float dt) {
     input_.setGamepad(app_.gamepad());  // suit les branchements/débranchements
     // Partie à deux : connexion et paquets reçus, même en pause (sinon l'autre joueur
     // nous croirait partis au bout de quelques secondes).
-    if (net_) net_->update();
+    if (net_) {
+        net_->update();
+        refreshDelay();
+    }
 
     if (paused_) {  // le jeu est figé : seule la navigation du menu avance
         int dx = 0, dy = 0;

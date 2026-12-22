@@ -121,3 +121,20 @@ body {
     font-weight: bold;
 }
 #p-hints .key:first-child { margin-left: 0; }
+
+/* Partie à deux : délai avec l'autre joueur, discret en haut à droite */
+#net-delay {
+    display: none;
+    position: absolute;
+    top: 10dp;
+    right: 12dp;
+    padding: 3dp 10dp;
+    border-radius: 6dp;
+    background-color: #0a0b0fb0;
+    font-size: 14dp;
+    color: #e8eaf0;
+}
+#net-delay.visible { display: block; }
+#net-delay.good { color: #7fd18b; }
+#net-delay.slow { color: #f2c14e; }
+#net-delay.bad  { color: #ff8a8e; }

@@ -28,7 +28,8 @@ enum Type : uint8_t {
     Welcome = 2,  // hôte -> invité : pseudo de l'hôte
     Refuse = 3,   // hôte -> invité : raison (1 octet)
     Data = 4,     // paquet du cœur
-    Ping = 5,     // « je suis toujours là » quand on n'a rien envoyé depuis un moment
+    Ping = 5,     // chaque seconde : « je suis toujours là » + heure d'envoi (4 octets)
+    Pong = 7,     // réponse à Ping : son heure d'envoi, renvoyée telle quelle (mesure du délai)
     Bye = 6,      // départ
 };
 enum Reason : uint8_t { OtherGame = 1, Full = 2, SameName = 3 };
@@ -73,7 +74,6 @@ NetSession::NetSession(NetplayRequest request, std::string gameCode, std::string
     port_ = request_.port ? request_.port : kNetplayDefaultPort;
     if (name_.size() > kMaxNameBytes) name_.resize(kMaxNameBytes);
     gameCode_.resize(4, ' ');
-    in_.resize(kMaxDatagram);
     if (const char* latency = SDL_getenv("DSL_LATENCE_MS")) {
         latencyMs_ = (uint32_t)SDL_atoi(latency);
         if (latencyMs_) SDL_Log("[réseau] TEST : délai simulé de %u ms à chaque envoi", latencyMs_);
@@ -84,6 +84,8 @@ NetSession::NetSession(NetplayRequest request, std::string gameCode, std::string
 
 NetSession::~NetSession() {
     if (peer_) sendToPeer(Bye);  // prévient l'autre joueur tout de suite (sinon : 6 s d'attente)
+    stopReceiver_ = true;  // le fil de réception se réveille au plus tard 20 ms après
+    if (receiver_.joinable()) receiver_.join();
     if (socket_ != INVALID_SOCKET) closesocket(socket_);
     if (wsaStarted_) WSACleanup();
     // Pas d'appel au cœur ici : il arrête lui-même sa session en déchargeant le jeu.
@@ -149,6 +151,7 @@ bool NetSession::open(std::string& error) {
     else
         SDL_Log("[réseau] invité : connexion à %s (pseudo : %s, jeu : %s)", addressText(hostIp_, port_).c_str(),
                 name_.c_str(), gameCode_.c_str());
+    receiver_ = std::thread([this] { receiveLoop(); });
     return true;
 }
 
@@ -166,6 +169,7 @@ void NetSession::sendRaw(uint8_t type, const void* payload, size_t size, uint32_
     if (size) std::memcpy(out_.data() + kHeaderSize, payload, size);
     lastSentMs_ = SDL_GetTicks();
     if (latencyMs_) {  // tests : envoyé plus tard par flushDelayed()
+        std::lock_guard<std::mutex> lock(delayedMutex_);
         delayed_.push_back({lastSentMs_ + latencyMs_, out_, ip, port});
         return;
     }
@@ -182,6 +186,7 @@ void NetSession::sendNow(const std::vector<uint8_t>& datagram, uint32_t ip, uint
 }
 
 void NetSession::flushDelayed() {
+    std::lock_guard<std::mutex> lock(delayedMutex_);
     const uint64_t now = SDL_GetTicks();
     while (!delayed_.empty() && delayed_.front().due <= now) {
         sendNow(delayed_.front().datagram, delayed_.front().ip, delayed_.front().port);
@@ -189,23 +194,75 @@ void NetSession::flushDelayed() {
     }
 }
 
-void NetSession::receiveAll() {
-    if (socket_ == INVALID_SOCKET) return;
-    if (!delayed_.empty()) flushDelayed();
-    for (;;) {
-        sockaddr_in from{};
-        int fromSize = sizeof(from);
-        const int n = recvfrom(socket_, reinterpret_cast<char*>(in_.data()), (int)in_.size(), 0,
-                               reinterpret_cast<sockaddr*>(&from), &fromSize);
-        if (n < 0) {
-            const int err = WSAGetLastError();
-            if (err == WSAEWOULDBLOCK) return;  // plus rien à lire
-            if (err == WSAEMSGSIZE || err == WSAECONNRESET) continue;
-            SDL_Log("[réseau] réception : erreur %d", err);
-            return;
+// Fil de réception : attend les paquets (select), répond aux Ping sans délai, note l'heure
+// d'arrivée des Pong, puis confie tout à receiveAll() (fil principal) par inbox_.
+void NetSession::receiveLoop() {
+    std::vector<uint8_t> buffer(kMaxDatagram);
+    bool errorLogged = false;
+    while (!stopReceiver_) {
+        bool waiting = false;  // tests : des paquets retenus attendent leur heure
+        if (latencyMs_) {
+            flushDelayed();
+            std::lock_guard<std::mutex> lock(delayedMutex_);
+            waiting = !delayed_.empty();
         }
-        handle(in_.data(), (size_t)n, from.sin_addr.s_addr, ntohs(from.sin_port));
+        fd_set readable;
+        FD_ZERO(&readable);
+        FD_SET((SOCKET)socket_, &readable);
+        timeval wait{0, waiting ? 1000 : 20000};  // 1 ms, sinon 20 ms (pour voir stopReceiver_)
+        if (select(0, &readable, nullptr, nullptr, &wait) <= 0) continue;
+        for (;;) {
+            sockaddr_in from{};
+            int fromSize = sizeof(from);
+            const int n = recvfrom(socket_, reinterpret_cast<char*>(buffer.data()), (int)buffer.size(), 0,
+                                   reinterpret_cast<sockaddr*>(&from), &fromSize);
+            if (n < 0) {
+                const int err = WSAGetLastError();
+                if (err == WSAEMSGSIZE || err == WSAECONNRESET) continue;
+                if (err != WSAEWOULDBLOCK && !errorLogged) SDL_Log("[réseau] réception : erreur %d", err);
+                errorLogged = errorLogged || err != WSAEWOULDBLOCK;
+                break;  // plus rien à lire
+            }
+            const uint64_t nowUs = SDL_GetTicksNS() / 1000;
+            int64_t rttUs = -1;
+            const bool ours = n >= (int)(kHeaderSize + sizeof(uint32_t)) && std::memcmp(buffer.data(), kMagic, 4) == 0 &&
+                              buffer[4] == kProtocolVersion;
+            if (ours && buffer[5] == Ping) {
+                // Réponse immédiate : même heure, type Pong, renvoyée à l'expéditeur
+                std::vector<uint8_t> pong(buffer.begin(), buffer.begin() + kHeaderSize + sizeof(uint32_t));
+                pong[5] = Pong;
+                if (latencyMs_) {
+                    std::lock_guard<std::mutex> lock(delayedMutex_);
+                    delayed_.push_back({SDL_GetTicks() + latencyMs_, pong, from.sin_addr.s_addr, ntohs(from.sin_port)});
+                } else {
+                    sendNow(pong, from.sin_addr.s_addr, ntohs(from.sin_port));
+                }
+            } else if (ours && buffer[5] == Pong) {
+                uint32_t sentAt = 0;
+                std::memcpy(&sentAt, buffer.data() + kHeaderSize, sizeof(sentAt));
+                rttUs = (int64_t)(uint32_t)((uint32_t)nowUs - sentAt);  // horloge sur 32 bits : différence modulo 2^32
+            }
+            std::lock_guard<std::mutex> lock(inboxMutex_);
+            inbox_.push_back({std::vector<uint8_t>(buffer.begin(), buffer.begin() + n), from.sin_addr.s_addr,
+                              ntohs(from.sin_port), rttUs});
+        }
     }
+}
+
+// Fil principal (chaque image, et pendant retro_run quand le cœur attend un paquet) : traite
+// les paquets arrivés depuis la dernière fois.
+void NetSession::receiveAll() {
+    {
+        std::lock_guard<std::mutex> lock(inboxMutex_);
+        if (inbox_.empty()) return;
+        inboxWork_.swap(inbox_);
+    }
+    for (const Received& r : inboxWork_) {
+        pendingRttUs_ = r.rttUs;
+        handle(r.data.data(), r.data.size(), r.ip, r.port);
+    }
+    pendingRttUs_ = -1;
+    inboxWork_.clear();
 }
 
 std::vector<LocalAddress> localAddresses() {
@@ -288,7 +345,11 @@ void NetSession::update() {
         sendRaw(Hello, hello.data(), hello.size(), hostIp_, port_);
         lastHelloMs_ = now;
     }
-    if (peer_ && now - lastSentMs_ >= kPingEveryMs) sendToPeer(Ping);
+    if (peer_ && now - lastPingMs_ >= kPingEveryMs) {  // présence + mesure du délai (réponse : Pong)
+        const uint32_t sentAt = (uint32_t)(SDL_GetTicksNS() / 1000);  // microsecondes (modulo 2^32)
+        sendToPeer(Ping, &sentAt, sizeof(sentAt));
+        lastPingMs_ = now;
+    }
     if (peer_ && now - lastReceivedMs_ > kTimeoutMs) peerLost("Plus de nouvelles de l'autre joueur : connexion perdue");
 }
 
@@ -330,6 +391,7 @@ void NetSession::handleAsHost(uint8_t type, const uint8_t* payload, size_t size,
     }
     if (!fromPeer) return;
     lastReceivedMs_ = SDL_GetTicks();
+    if (handleDelay(type, payload, size)) return;
     if (type == Data && core.receive) core.receive(payload, size, 1);
     else if (type == Bye) peerLost(peerName_ + " a quitté la partie");
 }
@@ -361,7 +423,9 @@ void NetSession::handleAsGuest(uint8_t type, const uint8_t* payload, size_t size
         if (peer_ && core.receive) core.receive(payload, size, 0);
         break;
     case Ping:
+    case Pong:
         lastReceivedMs_ = SDL_GetTicks();
+        if (peer_) handleDelay(type, payload, size);
         break;
     case Bye:
         if (peer_) peerLost("L'hôte a fermé la partie");
@@ -371,11 +435,34 @@ void NetSession::handleAsGuest(uint8_t type, const uint8_t* payload, size_t size
     }
 }
 
+// Ping et Pong : le fil de réception a déjà répondu au Ping et mesuré le délai du Pong
+// (pendingRttUs_) ; ici on garde les dernières mesures. Renvoie true si c'était l'un des deux.
+bool NetSession::handleDelay(uint8_t type, const uint8_t* /*payload*/, size_t /*size*/) {
+    if (type != Ping && type != Pong) return false;
+    if (type == Ping || pendingRttUs_ < 0) return true;  // simple signe de vie
+    const uint32_t rttUs = (uint32_t)pendingRttUs_;
+    if (rttUs > 10'000'000) return true;  // réponse à un Ping d'avant une reconnexion : ignorée
+    // On garde les 5 dernières mesures et on affiche la plus petite : un paquet peut attendre
+    // un peu chez Windows ou dans la box, le minimum donne le délai propre du réseau.
+    delaySamples_.push_back(rttUs);
+    if (delaySamples_.size() > 5) delaySamples_.pop_front();
+    uint32_t best = rttUs;
+    for (uint32_t s : delaySamples_) best = s < best ? s : best;
+    delayMs_ = (int)((best + 500) / 1000);  // arrondi à la milliseconde
+    if (++delayCount_ % 15 == 1)
+        SDL_Log("[réseau] délai avec %s : %d ms (dernière mesure %.1f ms)", peerName_.c_str(), delayMs_,
+                rttUs / 1000.0);
+    return true;
+}
+
 // L'autre joueur est parti (ou ne répond plus).
 //   Hôte : on attend un nouveau joueur. Invité : on arrête la session et on refrappe à la porte.
 void NetSession::peerLost(const std::string& why) {
     if (!peer_) return;
     peer_ = false;
+    delaySamples_.clear();
+    delayMs_ = -1;
+    delayCount_ = 0;
     status(why);
     if (request_.isHost()) {
         if (core.disconnected) core.disconnected(1);
