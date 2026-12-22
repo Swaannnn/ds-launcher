@@ -74,6 +74,10 @@ NetSession::NetSession(NetplayRequest request, std::string gameCode, std::string
     if (name_.size() > kMaxNameBytes) name_.resize(kMaxNameBytes);
     gameCode_.resize(4, ' ');
     in_.resize(kMaxDatagram);
+    if (const char* latency = SDL_getenv("DSL_LATENCE_MS")) {
+        latencyMs_ = (uint32_t)SDL_atoi(latency);
+        if (latencyMs_) SDL_Log("[réseau] TEST : délai simulé de %u ms à chaque envoi", latencyMs_);
+    }
 }
 
 #ifdef _WIN32
@@ -160,18 +164,34 @@ void NetSession::sendRaw(uint8_t type, const void* payload, size_t size, uint32_
     out_[4] = kProtocolVersion;
     out_[5] = type;
     if (size) std::memcpy(out_.data() + kHeaderSize, payload, size);
+    lastSentMs_ = SDL_GetTicks();
+    if (latencyMs_) {  // tests : envoyé plus tard par flushDelayed()
+        delayed_.push_back({lastSentMs_ + latencyMs_, out_, ip, port});
+        return;
+    }
+    sendNow(out_, ip, port);
+}
 
+void NetSession::sendNow(const std::vector<uint8_t>& datagram, uint32_t ip, uint16_t port) {
     sockaddr_in to{};
     to.sin_family = AF_INET;
     to.sin_addr.s_addr = ip;
     to.sin_port = htons(port);
-    sendto(socket_, reinterpret_cast<const char*>(out_.data()), (int)out_.size(), 0,
+    sendto(socket_, reinterpret_cast<const char*>(datagram.data()), (int)datagram.size(), 0,
            reinterpret_cast<const sockaddr*>(&to), sizeof(to));
-    lastSentMs_ = SDL_GetTicks();
+}
+
+void NetSession::flushDelayed() {
+    const uint64_t now = SDL_GetTicks();
+    while (!delayed_.empty() && delayed_.front().due <= now) {
+        sendNow(delayed_.front().datagram, delayed_.front().ip, delayed_.front().port);
+        delayed_.pop_front();
+    }
 }
 
 void NetSession::receiveAll() {
     if (socket_ == INVALID_SOCKET) return;
+    if (!delayed_.empty()) flushDelayed();
     for (;;) {
         sockaddr_in from{};
         int fromSize = sizeof(from);
@@ -231,6 +251,8 @@ bool NetSession::open(std::string& error) {
     return false;
 }
 void NetSession::sendRaw(uint8_t, const void*, size_t, uint32_t, uint16_t) {}
+void NetSession::sendNow(const std::vector<uint8_t>&, uint32_t, uint16_t) {}
+void NetSession::flushDelayed() {}
 void NetSession::receiveAll() {}
 
 #endif

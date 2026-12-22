@@ -63,6 +63,15 @@ LibraryScene::LibraryScene(App& app) : Scene(app) {}
 LibraryScene::~LibraryScene() {
     settings_.reset();  // leurs documents d'abord
     netplay_.reset();
+    // Close() ne détruit le document qu'un peu plus tard : RmlUi préviendrait alors cette
+    // scène, déjà détruite, que ses écouteurs sont retirés (plantage à la fermeture). On les
+    // retire donc nous-mêmes maintenant.
+    if (grid_) {
+        grid_->RemoveEventListener(Rml::EventId::Click, this);
+        grid_->RemoveEventListener(Rml::EventId::Dblclick, this);
+    }
+    for (Rml::Element* button : {settingsButton_, sortButton_, duoButton_})
+        if (button) button->RemoveEventListener(Rml::EventId::Click, this);
     if (doc_) doc_->Close();
 }
 

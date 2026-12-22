@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <string>
 #include <vector>
@@ -62,6 +63,8 @@ public:
 
 private:
     void sendRaw(uint8_t type, const void* payload, size_t size, uint32_t ip, uint16_t port);
+    void sendNow(const std::vector<uint8_t>& datagram, uint32_t ip, uint16_t port);
+    void flushDelayed();  // tests : envoie les paquets retenus dont l'heure est venue
     void sendToPeer(uint8_t type, const void* payload = nullptr, size_t size = 0);
     void handle(const uint8_t* data, size_t size, uint32_t ip, uint16_t port);
     void handleAsHost(uint8_t type, const uint8_t* payload, size_t size, uint32_t ip, uint16_t port);
@@ -86,4 +89,15 @@ private:
     uint64_t lastSentMs_ = 0, lastReceivedMs_ = 0, lastHelloMs_ = 0;
     bool tooBigLogged_ = false, badVersionLogged_ = false;
     std::vector<uint8_t> out_, in_;
+
+    // Tests seulement : délai ajouté à chaque envoi (variable d'environnement DSL_LATENCE_MS),
+    // pour imiter une partie par Internet entre deux launchers du même PC.
+    struct Delayed {
+        uint64_t due;
+        std::vector<uint8_t> datagram;
+        uint32_t ip;
+        uint16_t port;
+    };
+    uint32_t latencyMs_ = 0;
+    std::deque<Delayed> delayed_;
 };
