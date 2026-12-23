@@ -93,7 +93,6 @@ bool LibraryScene::load() {
     if (duoButton_) duoButton_->AddEventListener(Rml::EventId::Click, this);
 
     // Panneau « Jouer à deux » : lance le jeu sélectionné en hôte ou en invité
-    duoGames_.load(app_.paths().assets + "multiplayer.json");
     netplay_ = std::make_unique<NetplayPanel>(app_);
     if (netplay_->load()) {
         netplay_->onLaunch = [this](const NetplayRequest& request) {
@@ -136,13 +135,13 @@ void LibraryScene::openSettings() {
 void LibraryScene::openNetplay() {
     if (!netplay_ || gameCount_ == 0) return;
     const GameEntry& g = game(selected_);
-    const MultiplayerGames::Game* duo = duoGames_.find(g.gameCode);
+    const MultiplayerGame* duo = findMultiplayerGame(g.gameCode);
     if (!duo) {
         showMessage("Pas de mode à deux connu pour ce jeu", 2.5f);
         return;
     }
     app_.sounds().play(UiSound::Confirm);
-    netplay_->open(g.name, duo->mode + (duo->tested ? "" : " (non testé)"));
+    netplay_->open(g.name, std::string(duo->mode));
 }
 
 bool LibraryScene::panelOpen() const {
@@ -256,8 +255,8 @@ void LibraryScene::select(int index) {
     meta += "<br/>Temps de jeu : " + formatPlayTime(g.playSeconds, g.lastPlayed > 0);
     if (g.lastPlayed > 0) meta += " · Dernière partie : " + formatDate(g.lastPlayed);
     // Mode à deux : bouton, aide et ligne d'info seulement pour les jeux qui en ont un
-    const MultiplayerGames::Game* duo = duoGames_.find(g.gameCode);
-    if (duo) meta += " · À deux : " + escapeRml(duo->mode) + (duo->tested ? "" : " (non testé)");
+    const MultiplayerGame* duo = findMultiplayerGame(g.gameCode);
+    if (duo) meta += " · À deux : " + escapeRml(std::string(duo->mode));
     if (duoButton_) duoButton_->SetClass("hidden", !duo);
     if (auto* hint = doc_->GetElementById("hint-duo")) hint->SetClass("hidden", !duo);
     doc_->GetElementById("d-meta")->SetInnerRML(meta);

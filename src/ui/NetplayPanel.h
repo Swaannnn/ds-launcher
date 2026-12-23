@@ -8,7 +8,6 @@
 
 #include "net/NetSession.h"
 #include "net/NetplayRequest.h"
-#include "net/PublicAddress.h"
 #include "ui/NavRepeat.h"
 
 class App;
@@ -28,7 +27,7 @@ public:
     NetplayPanel& operator=(const NetplayPanel&) = delete;
 
     bool load();  // charge assets/ui/netplay.rml
-    // modeText : ce que permet le jeu à deux (lu dans assets/multiplayer.json)
+    // modeText : ce que permet le jeu à deux (table kMultiplayerGames, library/MultiplayerGames.h)
     void open(const std::string& gameTitle, const std::string& modeText);
     void close();
     bool isOpen() const { return open_; }
@@ -55,7 +54,6 @@ private:
     static bool isField(Kind k) { return k == Kind::Name || k == Kind::Address; }  // texte à saisir
 
     void buildItems();  // à chaque ouverture : les adresses du PC ont pu changer
-    void refreshAddresses();  // adresse Internet arrivée : liste refaite, sélection gardée
     void select(int index);
     bool move(int dx, int dy);  // navigation à la manette / aux flèches
     void activate();            // A sur l'élément sélectionné
@@ -81,9 +79,7 @@ private:
     int selected_ = -1;
     int lastColumn_ = kLeft;  // carte où revenir en descendant depuis le pseudo
     bool open_ = false;
-    std::vector<LocalAddress> local_;      // adresses des cartes réseau, relues à chaque ouverture
-    PublicAddressStatus public_;           // adresse Internet (demandée à chaque ouverture)
-    std::vector<LocalAddress> addresses_;  // affichées : local_ puis l'adresse Internet si connue
+    std::vector<LocalAddress> addresses_;  // adresses de ce PC sur le réseau local, relues à chaque ouverture
 
     bool editing_ = false;
     std::string editBuffer_;

@@ -44,31 +44,27 @@ Menu pause
 
 Jouer à deux
 ------------
-Certains jeux se jouent à deux avec deux consoles (par exemple « Mario vs Luigi » dans
-New Super Mario Bros.) : ils marchent entre deux PC. Chacun doit avoir DS Launcher et
-le même jeu, dans la même version (même fichier .nds de préférence). Le bouton
-« Jouer à deux » n'apparaît que pour les jeux connus (liste dans
-assets\multiplayer.json ; seul New Super Mario Bros. a été essayé pour l'instant).
+Les jeux qui se jouent à deux avec deux consoles (par exemple « Mario vs Luigi » dans
+New Super Mario Bros.) marchent entre deux PC du même réseau (même box). Chacun doit
+avoir DS Launcher et le même jeu, dans la même version (même fichier .nds de
+préférence). Le bouton
+« Jouer à deux » n'apparaît que pour les jeux déjà essayés : pour l'instant,
+seulement New Super Mario Bros.
 
 1. Choisissez le jeu dans la bibliothèque, puis R (manette), D (clavier) ou le
    bouton « Jouer à deux ».
 2. « Ton pseudo » : votre nom dans le jeu, différent de celui de l'autre joueur.
-3. L'un des deux choisit « Créer la partie » : il est l'hôte. Le panneau affiche ses
-   adresses : « réseau local » (par exemple 192.168.1.20) si l'autre est chez lui,
-   « Internet » s'il est ailleurs. Un clic dessus (ou A) la copie, à coller dans un
-   message à l'autre joueur.
+3. L'un des deux choisit « Créer la partie » : il est l'hôte. Le panneau affiche son
+   adresse sur le réseau local (par exemple 192.168.1.20) ; un clic dessus (ou A) la
+   copie, pour l'envoyer à l'autre joueur.
 4. L'autre colle cette adresse dans « Rejoindre un ami » (Ctrl+V), puis choisit
    « Rejoindre ».
 5. Dans le jeu, allez tous les deux dans son mode à plusieurs (sans-fil DS) : les
    deux consoles se trouvent comme de vraies DS côte à côte.
 
 La première fois, Windows demande d'autoriser DS Launcher sur le réseau : acceptez.
-Même réseau (même box) : rien d'autre à faire. À distance, par Internet : le plus
-simple est d'installer Tailscale (gratuit) tous les deux et d'utiliser l'adresse
-Tailscale de l'hôte (100.x.x.x). Sinon, l'hôte doit ouvrir le port UDP 55440 de sa
-box vers son PC et donner son adresse « Internet ». Par Internet, le jeu peut ralentir
-ou se déconnecter si la connexion est trop lente : le sans-fil de la DS est prévu
-pour deux consoles à quelques mètres.
+Le jeu à deux par Internet n'est pas possible : le sans-fil de la DS est prévu pour
+deux consoles à quelques mètres, et le moindre délai le fait beaucoup ralentir.
 Pendant la partie, le délai avec l'autre joueur s'affiche en haut à droite : en vert
 (12 ms ou moins), tout va bien ; en orange, le jeu peut ralentir ; en rouge (plus de
 20 ms), il ralentira beaucoup. Pour le réduire : câble Ethernet des deux côtés plutôt

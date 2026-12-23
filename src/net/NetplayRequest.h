@@ -16,7 +16,7 @@ struct NetplayRequest {
     bool isHost() const { return mode == Mode::Host; }
 };
 
-// Port UDP utilisé si on n'en précise pas (à ouvrir sur la box de l'hôte pour jouer par Internet).
+// Port UDP utilisé si on n'en précise pas (parties à deux sur le même réseau local).
 inline constexpr uint16_t kNetplayDefaultPort = 55440;
 
 // "adresse:port", "adresse", ":port" ou "" -> adresse et port (0 = port par défaut).

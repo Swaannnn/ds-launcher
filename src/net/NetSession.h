@@ -13,9 +13,9 @@
 // Adresse IPv4 de ce PC à donner à l'autre joueur.
 struct LocalAddress {
     std::string ip;    // ex. "192.168.1.20"
-    std::string kind;  // « réseau local », « Tailscale » ou « Internet »
+    std::string kind;  // « réseau local »
 };
-// Adresses des cartes réseau actives (sans les cartes virtuelles sans passerelle, sauf Tailscale).
+// Adresses de ce PC sur le réseau local (cartes actives avec passerelle, adresses privées).
 std::vector<LocalAddress> localAddresses();
 
 // Ce que donne un délai aller-retour pour le sans-fil DS. Mesuré avec New Super Mario Bros.
@@ -124,7 +124,7 @@ private:
     int64_t pendingRttUs_ = -1;  // délai du Pong en cours de traitement (handleDelay)
 
     // Tests seulement : délai ajouté à chaque envoi (variable d'environnement DSL_LATENCE_MS),
-    // pour imiter une partie par Internet entre deux launchers du même PC.
+    // pour imiter un réseau lent (Wi-Fi chargé...) entre deux launchers du même PC.
     struct Delayed {
         uint64_t due;
         std::vector<uint8_t> datagram;

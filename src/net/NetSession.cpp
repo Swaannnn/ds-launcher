@@ -287,12 +287,11 @@ std::vector<LocalAddress> localAddresses() {
             const auto* sin = reinterpret_cast<const sockaddr_in*>(u->Address.lpSockaddr);
             const uint32_t ip = ntohl(sin->sin_addr.s_addr);
             if ((ip >> 24) == 127 || (ip >> 16) == 0xA9FE) continue;  // 127.x, 169.254.x (pas de réseau)
-            const bool tailscale = (ip >> 22) == (100u << 2 | 1u);    // 100.64.0.0/10
-            // Les cartes virtuelles (WSL, Hyper-V, VirtualBox...) n'ont pas de passerelle : on
-            // les ignore, sauf Tailscale qui n'en a pas non plus.
-            if (!tailscale && !a->FirstGatewayAddress) continue;
+            // Les cartes virtuelles (WSL, Hyper-V, VirtualBox...) n'ont pas de passerelle : ignorées
+            if (!a->FirstGatewayAddress) continue;
+            // Parties à deux sur le même réseau seulement : adresses privées (10.x, 172.16-31.x, 192.168.x)
             const bool lan = (ip >> 24) == 10 || (ip >> 20) == 0xAC1 || (ip >> 16) == 0xC0A8;
-            result.push_back({ipText(sin->sin_addr.s_addr), tailscale ? "Tailscale" : lan ? "réseau local" : "Internet"});
+            if (lan) result.push_back({ipText(sin->sin_addr.s_addr), "réseau local"});
         }
     }
     return result;

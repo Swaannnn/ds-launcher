@@ -20,10 +20,10 @@
             <div id="n-cards">
                 <div class="card">
                     <div class="card-title">Créer la partie</div>
-                    <div class="card-text">Ton ami se connecte à toi. Envoie-lui ton adresse (clic = copier) : « réseau local » s'il est chez toi, « Internet » s'il est ailleurs.</div>
+                    <div class="card-text">Ton ami, sur le même réseau (même box), se connecte à toi. Donne-lui ton adresse (clic = copier) :</div>
                     <div id="n-addresses"></div>
                     <div id="n-copied"></div>
-                    <div class="card-note">« Internet » demande le port UDP 55440 ouvert sur ta box. Sinon : Tailscale (voir LISEZMOI).</div>
+                    <div class="card-note">Les deux PC doivent être sur le même réseau. Câble Ethernet conseillé : le Wi-Fi peut faire ralentir le jeu.</div>
                     <div class="grow"></div>
                     <div class="btn" data-item="host">Créer la partie</div>
                 </div>

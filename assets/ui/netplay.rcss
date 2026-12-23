@@ -147,6 +147,3 @@ body {
 }
 #n-hints .key:first-child { margin-left: 0; }
 
-/* Adresse Internet en cours de recherche, ou introuvable : ligne grisée, pas sélectionnable */
-.addr.wait { cursor: default; border-color: #1f222b; background-color: transparent; }
-.addr.wait .ip { font-size: 15dp; font-weight: normal; color: #6c7285; }
